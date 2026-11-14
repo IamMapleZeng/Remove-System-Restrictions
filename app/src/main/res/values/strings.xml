@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Install-via-USB-Without-SIM</string>
+    <string name="module_description">Overrides the verified SIM denial for the HyperOS 4 Install via USB switch.</string>
+</resources>
