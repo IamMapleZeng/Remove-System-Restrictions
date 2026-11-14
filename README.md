@@ -1,5 +1,7 @@
 # Install-via-USB-Without-SIM
 
+**简体中文** · [English](README.en.md)
+
 用于小米 15 Ultra（`xuanyuan`）的 Android Kotlin LSPosed 模块。针对国行 HyperOS `OS4.0.3.0.XOACNXM`（Android 17 / API 37）和安全中心 `13.8.1-261023.0.1`（`40001381`）中的两个开发者选项。带开关的 **Install via USB** 和 **USB debugging (Security settings)** 均可在无 SIM 卡时通过验证。后者保留三步警告确认，每一步的按钮均可立即点击。要求已激活的 LSPosed 2.2.1（7912）及 Modern Xposed API 102。
 
 ## 安装
