@@ -4,7 +4,9 @@
 
 ## 安装
 
-1. 将 `Install-via-USB-Without-SIM-0.1.1-debug.apk` 复制到手机，用文件管理器点击安装。系统可能要求单独允许该文件管理器安装应用。USB 安装关闭时，通过电脑执行 `adb install` 可能返回 `INSTALL_FAILED_USER_RESTRICTED`。
+v0.1.2 为 LSPosed 仓库投稿采用新包名 `io.github.iammaplezeng.installviausbwithoutsim`。从 v0.1.0 或 v0.1.1 迁移时，在 LSPosed 停用旧模块，再安装和启用新版。v0.1.2 已通过构建及签名验证。
+
+1. 将 `Install-via-USB-Without-SIM-0.1.2-debug.apk` 复制到手机，用文件管理器点击安装。系统可能要求单独允许该文件管理器安装应用。USB 安装关闭时，通过电脑执行 `adb install` 可能返回 `INSTALL_FAILED_USER_RESTRICTED`。
 2. 打开 LSPosed 管理器，启用 **Install-via-USB-Without-SIM**，确认作用域为**安全中心**（`com.miui.securitycenter`），重启手机使进程重新加载。
 3. 保持联网，并使用原厂流程所需的小米账号。在开发者选项中打开带开关的 **Install via USB**（副标题为 **Allow installing apps via USB**）。同名的下一行带右箭头，进入安装管理页面。
 4. 退出并重新打开开发者选项，检查开关是否仍为开启。模块会在点击开关并收到匹配的服务器拒绝时生效。
@@ -43,7 +45,7 @@ macOS / Linux 使用 `./gradlew :app:assembleDebug`。也可用 Android Studio �
 
 v0.1.0 已在小米 15 Ultra、HyperOS `OS4.0.3.0.XOACNXM`、LSPosed 2.2.1（7912）上验证开关成功开启。启用模块并重启后，手机仍报告双卡槽 `ABSENT,ABSENT`，服务器仍回复 `status=-1` 和 `Insert your SIM card`。LSPosed 日志确认命中，随后系统属性 `persist.security.adbinstall` 变为 `1`。v0.1.1 增加自适应图标，已通过构建及签名验证。新电脑的 RSA 弹窗、首次安装其他 APK 的确认行为及插卡后的回归测试尚未实测。
 
-- 基线验证已在目标机完成。手机无 SIM 时，点击开关会请求小米服务器并收到上面记录的拒绝。APK 已成功编译，已验证签名及 Modern Xposed 入口与作用域。交付 APK 的 SHA-256 为 `2b62be9f01c965b7287c66c98a0df5b837e92a3cba792b5ea036892d29a6bf40`。
+- 基线验证已在目标机完成。手机无 SIM 时，点击开关会请求小米服务器并收到上面记录的拒绝。APK 已成功编译，已验证签名及 Modern Xposed 入口与作用域。交付 APK 的 SHA-256 为 `5df7d7274f719a08eb505e070838be52e0b435d1ceee5e9fa5d96ea6b2803b14`。
 - 启用模块后，打开开关。LSPosed 日志可通过标记 `InstallViaUsbWithoutSim` 筛选。成功命中应记录 `Overriding the SIM denial for the Settings USB install switch.`。退出并重新进入开发者选项后核对实际状态，不要只看点击瞬间的界面。
 - 使用已授权的电脑运行 `adb devices`，再试装一个可卸载的测试 APK，并按手机上的原厂提示操作。在未授权的电脑上验证仍需要手机确认。检查 **USB debugging (Security settings)**、同名箭头条目以及关闭 USB 安装开关的操作。
 - 要撤销，先从开发者选项关闭 **Install via USB**，再在 LSPosed 停用模块并重启。如果先卸载模块，之前由系统保存的开关可能仍为开启，可返回开发者选项手动关闭。
