@@ -22,12 +22,15 @@ import java.util.zip.ZipFile
 class RemoveSystemRestrictionsModule : XposedModule() {
     private var isSecurityCenterProcess = false
     private var isSettingsProcess = false
+    private var isInstallerProcess = false
+    private val installationHooks by lazy { InstallationHooks(this, ::isFeatureEnabled) }
 
     override fun onModuleLoaded(param: XposedModuleInterface.ModuleLoadedParam) {
         if (!param.isSystemServer) {
             when (param.processName) {
                 SECURITY_CENTER -> isSecurityCenterProcess = true
                 SETTINGS -> isSettingsProcess = true
+                InstallationHooks.INSTALLER -> isInstallerProcess = true
             }
         }
     }
@@ -37,6 +40,26 @@ class RemoveSystemRestrictionsModule : XposedModule() {
             hookSecurityCenter(param)
         } else if (isSettingsProcess && param.isFirstPackage && param.packageName == SETTINGS) {
             hookSettings(param)
+        } else if (isInstallerProcess && param.isFirstPackage && param.packageName == InstallationHooks.INSTALLER) {
+            if (Build.DEVICE != DEVICE || Build.VERSION.INCREMENTAL != BUILD) return
+            try {
+                installationHooks.installClient(param.classLoader, param.applicationInfo.sourceDir)
+            } catch (error: Exception) {
+                log(Log.WARN, TAG, "Installation UI hook unavailable.", error)
+            } catch (error: LinkageError) {
+                log(Log.WARN, TAG, "Installation UI hook unavailable.", error)
+            }
+        }
+    }
+
+    override fun onSystemServerStarting(param: XposedModuleInterface.SystemServerStartingParam) {
+        if (Build.DEVICE != DEVICE || Build.VERSION.INCREMENTAL != BUILD || Build.VERSION.SDK_INT != SDK) return
+        try {
+            installationHooks.installSystem(param.classLoader)
+        } catch (error: Exception) {
+            log(Log.WARN, TAG, "System developer verification hook unavailable.", error)
+        } catch (error: LinkageError) {
+            log(Log.WARN, TAG, "System developer verification hook unavailable.", error)
         }
     }
 

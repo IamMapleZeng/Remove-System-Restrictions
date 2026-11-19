@@ -35,4 +35,10 @@
     <string name="pref_notice">Note: All options are enabled by default. Changes take effect immediately without reboot.</string>
     <string name="tip_enabled">Module hooks enabled</string>
     <string name="tip_disabled">Module hooks disabled</string>
+
+    <string name="category_app_install">App installation</string>
+    <string name="pref_skip_install_auth_title">Skip one-time install authorization</string>
+    <string name="pref_skip_install_auth_summary">Skip network-check warnings and one-time authorization after you tap Install</string>
+    <string name="pref_skip_developer_verification_title">Skip developer identity verification</string>
+    <string name="pref_skip_developer_verification_summary">Skip Xiaomi installer prompts and system developer verification; select System Framework and restart</string>
 </resources>

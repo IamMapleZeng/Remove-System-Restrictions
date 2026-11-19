@@ -14,6 +14,9 @@ import java.util.Locale
 class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: SharedPreferences
+    private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        contentResolver.notifyChange(SettingsProvider.CONTENT_URI, null)
+    }
 
     companion object {
         const val LANG_SYSTEM = "system"
@@ -45,6 +48,8 @@ class MainActivity : AppCompatActivity() {
 
         prefs = getSharedPreferences(SettingsProvider.PREF_NAME, Context.MODE_PRIVATE)
 
+        prefs.registerOnSharedPreferenceChangeListener(preferenceListener)
+
         // 语言切换入口
         val tvCurrentLang = findViewById<TextView>(R.id.tv_current_language)
         val layoutLanguage = findViewById<android.view.View>(R.id.layout_language_setting)
@@ -62,7 +67,12 @@ class MainActivity : AppCompatActivity() {
         val switchBypassBt = findViewById<MaterialSwitch>(R.id.switch_bypass_bluetooth_name)
         val switchBypassDevice = findViewById<MaterialSwitch>(R.id.switch_bypass_device_name)
 
+        val skipInstallAuth = findViewById<MaterialSwitch>(R.id.switch_skip_install_auth)
+        val skipDeveloperVerification = findViewById<MaterialSwitch>(R.id.switch_skip_developer_verification)
+
         val subSwitches = arrayOf(
+            skipInstallAuth,
+            skipDeveloperVerification,
             switchBypassSim,
             switchSkipCountdown,
             switchBypassHotspot,
@@ -79,6 +89,14 @@ class MainActivity : AppCompatActivity() {
         switchBypassBt.isChecked = prefs.getBoolean(SettingsProvider.KEY_BYPASS_BLUETOOTH_NAME, true)
         switchBypassDevice.isChecked = prefs.getBoolean(SettingsProvider.KEY_BYPASS_DEVICE_NAME, true)
 
+        skipInstallAuth.isChecked = prefs.getBoolean(SettingsProvider.KEY_SKIP_INSTALL_AUTH, true)
+        skipDeveloperVerification.isChecked = prefs.getBoolean(SettingsProvider.KEY_SKIP_DEVELOPER_VERIFICATION, true)
+        skipInstallAuth.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_SKIP_INSTALL_AUTH, checked).apply()
+        }
+        skipDeveloperVerification.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_SKIP_DEVELOPER_VERIFICATION, checked).apply()
+        }
         updateSubSwitches(isMasterOn, subSwitches)
 
         switchMaster.setOnCheckedChangeListener { _, isChecked ->
@@ -106,6 +124,11 @@ class MainActivity : AppCompatActivity() {
         switchBypassDevice.setOnCheckedChangeListener { _, isChecked ->
             prefs.edit().putBoolean(SettingsProvider.KEY_BYPASS_DEVICE_NAME, isChecked).apply()
         }
+    }
+
+    override fun onDestroy() {
+        prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
+        super.onDestroy()
     }
 
     private fun updateLanguageSummary(tv: TextView) {

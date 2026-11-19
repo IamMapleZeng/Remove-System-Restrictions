@@ -36,4 +36,10 @@
     <string name="pref_notice">提示：所有选项默认开启。修改开关后即时生效，无需重启设备。</string>
     <string name="tip_enabled">已开启模块功能</string>
     <string name="tip_disabled">已停用模块功能</string>
+
+    <string name="category_app_install">应用安装</string>
+    <string name="pref_skip_install_auth_title">跳过单次安装授权</string>
+    <string name="pref_skip_install_auth_summary">手动点击安装后跳过联网检查失败提示和单次授权</string>
+    <string name="pref_skip_developer_verification_title">跳过开发者身份验证</string>
+    <string name="pref_skip_developer_verification_summary">跳过小米安装器提示及系统开发者验证；需勾选系统框架并重启</string>
 </resources>

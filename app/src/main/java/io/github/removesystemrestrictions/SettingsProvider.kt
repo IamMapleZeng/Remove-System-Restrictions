@@ -21,6 +21,8 @@ class SettingsProvider : ContentProvider() {
         // 功能开关
         const val KEY_MASTER_ENABLED = "master_enabled"
         const val KEY_BYPASS_SIM = "bypass_sim"
+        const val KEY_SKIP_INSTALL_AUTH = "skip_install_auth"
+        const val KEY_SKIP_DEVELOPER_VERIFICATION = "skip_developer_verification"
         const val KEY_SKIP_COUNTDOWN = "skip_countdown"
 
         // 联网验证绕过
