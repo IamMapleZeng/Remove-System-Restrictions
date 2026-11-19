@@ -1,0 +1,152 @@
+package io.github.removesystemrestrictions
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.content.res.Configuration
+import android.os.Bundle
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.materialswitch.MaterialSwitch
+import java.util.Locale
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var prefs: SharedPreferences
+
+    companion object {
+        const val LANG_SYSTEM = "system"
+        const val LANG_ZH = "zh"
+        const val LANG_EN = "en"
+
+        fun applyLocale(context: Context): Context {
+            val prefs = context.getSharedPreferences(SettingsProvider.PREF_NAME, Context.MODE_PRIVATE)
+            val lang = prefs.getString(SettingsProvider.KEY_LANGUAGE, LANG_SYSTEM) ?: LANG_SYSTEM
+            val locale = when (lang) {
+                LANG_ZH -> Locale.SIMPLIFIED_CHINESE
+                LANG_EN -> Locale.ENGLISH
+                else -> Locale.getDefault()
+            }
+            Locale.setDefault(locale)
+            val config = Configuration(context.resources.configuration)
+            config.setLocale(locale)
+            return context.createConfigurationContext(config)
+        }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(applyLocale(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        prefs = getSharedPreferences(SettingsProvider.PREF_NAME, Context.MODE_PRIVATE)
+
+        // 语言切换入口
+        val tvCurrentLang = findViewById<TextView>(R.id.tv_current_language)
+        val layoutLanguage = findViewById<android.view.View>(R.id.layout_language_setting)
+        updateLanguageSummary(tvCurrentLang)
+
+        layoutLanguage.setOnClickListener {
+            showLanguageDialog(tvCurrentLang)
+        }
+
+        // 功能开关
+        val switchMaster = findViewById<MaterialSwitch>(R.id.switch_master)
+        val switchBypassSim = findViewById<MaterialSwitch>(R.id.switch_bypass_sim)
+        val switchSkipCountdown = findViewById<MaterialSwitch>(R.id.switch_skip_countdown)
+        val switchBypassHotspot = findViewById<MaterialSwitch>(R.id.switch_bypass_hotspot_name)
+        val switchBypassBt = findViewById<MaterialSwitch>(R.id.switch_bypass_bluetooth_name)
+        val switchBypassDevice = findViewById<MaterialSwitch>(R.id.switch_bypass_device_name)
+
+        val subSwitches = arrayOf(
+            switchBypassSim,
+            switchSkipCountdown,
+            switchBypassHotspot,
+            switchBypassBt,
+            switchBypassDevice
+        )
+
+        // 默认都是开启 (true)
+        val isMasterOn = prefs.getBoolean(SettingsProvider.KEY_MASTER_ENABLED, true)
+        switchMaster.isChecked = isMasterOn
+        switchBypassSim.isChecked = prefs.getBoolean(SettingsProvider.KEY_BYPASS_SIM, true)
+        switchSkipCountdown.isChecked = prefs.getBoolean(SettingsProvider.KEY_SKIP_COUNTDOWN, true)
+        switchBypassHotspot.isChecked = prefs.getBoolean(SettingsProvider.KEY_BYPASS_HOTSPOT_NAME, true)
+        switchBypassBt.isChecked = prefs.getBoolean(SettingsProvider.KEY_BYPASS_BLUETOOTH_NAME, true)
+        switchBypassDevice.isChecked = prefs.getBoolean(SettingsProvider.KEY_BYPASS_DEVICE_NAME, true)
+
+        updateSubSwitches(isMasterOn, subSwitches)
+
+        switchMaster.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_MASTER_ENABLED, isChecked).apply()
+            updateSubSwitches(isChecked, subSwitches)
+            Toast.makeText(this, if (isChecked) R.string.tip_enabled else R.string.tip_disabled, Toast.LENGTH_SHORT).show()
+        }
+
+        switchBypassSim.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_BYPASS_SIM, isChecked).apply()
+        }
+
+        switchSkipCountdown.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_SKIP_COUNTDOWN, isChecked).apply()
+        }
+
+        switchBypassHotspot.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_BYPASS_HOTSPOT_NAME, isChecked).apply()
+        }
+
+        switchBypassBt.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_BYPASS_BLUETOOTH_NAME, isChecked).apply()
+        }
+
+        switchBypassDevice.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_BYPASS_DEVICE_NAME, isChecked).apply()
+        }
+    }
+
+    private fun updateLanguageSummary(tv: TextView) {
+        val current = prefs.getString(SettingsProvider.KEY_LANGUAGE, LANG_SYSTEM) ?: LANG_SYSTEM
+        tv.text = when (current) {
+            LANG_ZH -> getString(R.string.lang_chinese)
+            LANG_EN -> getString(R.string.lang_english)
+            else -> getString(R.string.lang_follow_system)
+        }
+    }
+
+    private fun showLanguageDialog(tv: TextView) {
+        val options = arrayOf(
+            getString(R.string.lang_follow_system),
+            getString(R.string.lang_chinese),
+            getString(R.string.lang_english)
+        )
+        val keys = arrayOf(LANG_SYSTEM, LANG_ZH, LANG_EN)
+        val current = prefs.getString(SettingsProvider.KEY_LANGUAGE, LANG_SYSTEM) ?: LANG_SYSTEM
+        val checkedItem = keys.indexOf(current).coerceAtLeast(0)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.pref_language_title)
+            .setSingleChoiceItems(options, checkedItem) { dialog, which ->
+                val selectedLang = keys[which]
+                if (selectedLang != current) {
+                    prefs.edit().putString(SettingsProvider.KEY_LANGUAGE, selectedLang).apply()
+                    dialog.dismiss()
+                    recreate()
+                } else {
+                    dialog.dismiss()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun updateSubSwitches(masterEnabled: Boolean, switches: Array<MaterialSwitch>) {
+        for (s in switches) {
+            s.isEnabled = masterEnabled
+            s.alpha = if (masterEnabled) 1.0f else 0.4f
+        }
+    }
+}

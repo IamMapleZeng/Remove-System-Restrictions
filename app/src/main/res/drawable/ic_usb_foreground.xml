@@ -4,21 +4,41 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- 盾牌外轮廓 (Shield outline) -->
+    <path
+        android:fillColor="#1538BDF8"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,26 L74,34 C74,54 65,71 54,78 C43,71 34,54 34,34 Z" />
+
+    <!-- 解锁锁钩 (Unlocked shackle) -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M38,47 L38,36 Q38,34 40,34 L52,34 Q54,34 54,36 L54,47 M34,47 L58,47 L58,57 Q58,65 50,65 L42,65 Q34,65 34,57 Z M46,65 L46,74"
         android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:strokeWidth="4" />
+        android:pathData="M49,47 V42 C49,38.5 51.5,36 55,36 C58.5,36 61,38.5 61,42 V44" />
+
+    <!-- 锁体 (Lock body) -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M42,39 H45 V43 H42 Z M47,39 H50 V43 H47 Z" />
+        android:fillColor="#38BDF8"
+        android:pathData="M45,47 H63 C64.65,47 66,48.35 66,50 V60 C66,61.65 64.65,63 63,63 H45 C43.35,63 42,61.65 42,60 V50 C42,48.35 43.35,47 45,47 Z" />
+
+    <!-- 钥匙孔 (Keyhole) -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M54,52 C53.17,52 52.5,52.67 52.5,53.5 C52.5,54.12 52.88,54.65 53.4,54.88 L53,58 H55 L54.6,54.88 C55.12,54.65 55.5,54.12 55.5,53.5 C55.5,52.67 54.83,52 54,52 Z" />
+
+    <!-- 突破/解锁光芒弧线 (Breakthrough spark arcs) -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M68,48 L68,66 M62,60 L68,66 L74,60 M62,73 H74"
-        android:strokeColor="#A7F3D0"
+        android:strokeColor="#4ADE80"
+        android:strokeWidth="3"
         android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="4" />
+        android:pathData="M70,30 L75,26 M78,40 L83,38" />
+
 </vector>

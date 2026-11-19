@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Install-via-USB-Without-SIM"
+rootProject.name = "Remove-system-restrictions"
 include(":app")

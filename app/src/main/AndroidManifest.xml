@@ -6,5 +6,22 @@
         android:hasCode="true"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="@string/app_name" />
+        android:label="@string/app_name"
+        android:theme="@style/Theme.RemoveSystemRestrictions">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <provider
+            android:name=".SettingsProvider"
+            android:authorities="io.github.iammaplezeng.removesystemrestrictions.provider"
+            android:exported="true" />
+    </application>
 </manifest>

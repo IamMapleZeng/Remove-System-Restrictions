@@ -1,5 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Install-via-USB-Without-SIM</string>
-    <string name="module_description">Removes the SIM requirement for USB installation and security debugging, and skips the security debugging countdowns.</string>
+    <string name="app_name">Remove system restrictions</string>
+    <string name="module_description">移除USB安装与安全调试的SIM卡限制，跳过安全调试倒计时，并支持免联网验证修改设备、热点与蓝牙名称。</string>
+    
+    <!-- 语言设置 -->
+    <string name="pref_language_title">界面语言 / Language</string>
+    <string name="lang_follow_system">跟随系统 / System</string>
+    <string name="lang_chinese">简体中文</string>
+    <string name="lang_english">English</string>
+
+    <!-- 分组标题 -->
+    <string name="category_general">通用设置</string>
+    <string name="category_usb_debug">USB 调试与安装</string>
+    <string name="category_name_compliance">名称联网合规验证</string>
+
+    <!-- 功能开关 -->
+    <string name="pref_master_title">启用模块功能</string>
+    <string name="pref_master_summary">总开关，控制是否启用本模块的所有拦截与增强</string>
+
+    <string name="pref_bypass_sim_title">免插 SIM 卡允许 USB 调试/安装</string>
+    <string name="pref_bypass_sim_summary">绕过安全中心对 SIM 卡的检测，无 SIM 卡即可开启 USB 安装与安全设置</string>
+
+    <string name="pref_skip_countdown_title">跳过安全调试 5 秒倒计时</string>
+    <string name="pref_skip_countdown_summary">开启 USB 调试（安全设置）时自动跳过警告倒计时</string>
+
+    <string name="pref_bypass_hotspot_name_title">绕过个人热点名称联网验证</string>
+    <string name="pref_bypass_hotspot_name_summary">修改个人热点（SoftAP SSID）名称时免联网合规审核，可随意命名</string>
+
+    <string name="pref_bypass_bluetooth_name_title">绕过蓝牙名称联网验证</string>
+    <string name="pref_bypass_bluetooth_name_summary">修改蓝牙设备名称时免联网合规审核，避免提示敏感词或断网报错</string>
+
+    <string name="pref_bypass_device_name_title">绕过设备名称联网验证</string>
+    <string name="pref_bypass_device_name_summary">在系统关于本机中修改设备名称时免联网合规审核，避免提示敏感词</string>
+
+    <string name="pref_notice">提示：所有选项默认开启。修改开关后即时生效，无需重启设备。</string>
+    <string name="tip_enabled">已开启模块功能</string>
+    <string name="tip_disabled">已停用模块功能</string>
 </resources>

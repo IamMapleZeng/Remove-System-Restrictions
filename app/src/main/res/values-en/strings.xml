@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Remove system restrictions</string>
+    <string name="module_description">Removes SIM requirements for USB installation &amp; security debugging, skips countdowns, and bypasses online compliance checks for device, hotspot, and Bluetooth names.</string>
+    
+    <!-- Language Settings -->
+    <string name="pref_language_title">Display Language</string>
+    <string name="lang_follow_system">Follow System</string>
+    <string name="lang_chinese">Simplified Chinese (简体中文)</string>
+    <string name="lang_english">English</string>
+
+    <!-- Categories -->
+    <string name="category_general">General Settings</string>
+    <string name="category_usb_debug">USB Debugging &amp; Installation</string>
+    <string name="category_name_compliance">Name Verification Bypasses</string>
+
+    <string name="pref_master_title">Enable Module Hooks</string>
+    <string name="pref_master_summary">Master switch to control whether hooks and enhancements are active</string>
+
+    <string name="pref_bypass_sim_title">Bypass SIM Verification</string>
+    <string name="pref_bypass_sim_summary">Bypasses Security Center SIM card check for USB install &amp; security debugging</string>
+
+    <string name="pref_skip_countdown_title">Skip Security Countdown</string>
+    <string name="pref_skip_countdown_summary">Automatically bypasses the 5-second countdown on USB security settings</string>
+
+    <string name="pref_bypass_hotspot_name_title">Bypass Hotspot Name Check</string>
+    <string name="pref_bypass_hotspot_name_summary">Allows changing personal hotspot (SoftAP SSID) without online compliance verification</string>
+
+    <string name="pref_bypass_bluetooth_name_title">Bypass Bluetooth Name Check</string>
+    <string name="pref_bypass_bluetooth_name_summary">Allows changing Bluetooth name without online compliance verification</string>
+
+    <string name="pref_bypass_device_name_title">Bypass Device Name Check</string>
+    <string name="pref_bypass_device_name_summary">Allows changing Device Name without online compliance verification</string>
+
+    <string name="pref_notice">Note: All options are enabled by default. Changes take effect immediately without reboot.</string>
+    <string name="tip_enabled">Module hooks enabled</string>
+    <string name="tip_disabled">Module hooks disabled</string>
+</resources>

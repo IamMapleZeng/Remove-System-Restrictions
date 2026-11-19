@@ -1,6 +1,8 @@
-package io.github.installviausbwithoutsim
+package io.github.removesystemrestrictions
 
 import android.app.Activity
+import android.content.Context
+import android.net.Uri
 import android.os.AsyncTask
 import android.os.Build
 import android.os.Bundle
@@ -17,15 +19,57 @@ import java.lang.reflect.Modifier
 import java.security.MessageDigest
 import java.util.zip.ZipFile
 
-class InstallViaUsbModule : XposedModule() {
+class RemoveSystemRestrictionsModule : XposedModule() {
     private var isSecurityCenterProcess = false
+    private var isSettingsProcess = false
 
     override fun onModuleLoaded(param: XposedModuleInterface.ModuleLoadedParam) {
-        isSecurityCenterProcess = !param.isSystemServer && param.processName == SECURITY_CENTER
+        if (!param.isSystemServer) {
+            when (param.processName) {
+                SECURITY_CENTER -> isSecurityCenterProcess = true
+                SETTINGS -> isSettingsProcess = true
+            }
+        }
     }
 
     override fun onPackageReady(param: XposedModuleInterface.PackageReadyParam) {
-        if (!isSecurityCenterProcess || !param.isFirstPackage || param.packageName != SECURITY_CENTER) return
+        if (isSecurityCenterProcess && param.isFirstPackage && param.packageName == SECURITY_CENTER) {
+            hookSecurityCenter(param)
+        } else if (isSettingsProcess && param.isFirstPackage && param.packageName == SETTINGS) {
+            hookSettings(param)
+        }
+    }
+
+    private fun isSettingEnabled(context: Context, key: String): Boolean {
+        return try {
+            val uri = Uri.parse("content://${SettingsProvider.AUTHORITY}/$key")
+            val cursor = context.contentResolver.query(uri, null, null, null, null)
+            cursor?.use {
+                if (it.moveToFirst()) {
+                    val valueIndex = it.getColumnIndex(SettingsProvider.COLUMN_VALUE)
+                    if (valueIndex != -1) {
+                        return it.getInt(valueIndex) != 0
+                    }
+                }
+            }
+            true // 默认开启
+        } catch (t: Throwable) {
+            true // 异常时默认开启
+        }
+    }
+
+    private fun isFeatureEnabled(context: Context, subKey: String): Boolean {
+        if (!isSettingEnabled(context, SettingsProvider.KEY_MASTER_ENABLED)) {
+            return false
+        }
+        return isSettingEnabled(context, subKey)
+    }
+
+    // =========================================================================
+    // 安全中心 Hook：USB安装/调试绕过 SIM 卡限制及跳过倒计时
+    // =========================================================================
+
+    private fun hookSecurityCenter(param: XposedModuleInterface.PackageReadyParam) {
         if (Build.DEVICE != DEVICE || Build.VERSION.INCREMENTAL != BUILD ||
             Build.VERSION.SDK_INT != SDK
         ) {
@@ -71,7 +115,6 @@ class InstallViaUsbModule : XposedModule() {
         check(taskClass.classLoader === loader && activityClass.classLoader === loader)
         check(taskClass.superclass == AsyncTask::class.java)
 
-        // This is the AsyncTask override as stored in DEX. Its typed delegate is obfuscated.
         val callback = taskClass.getDeclaredMethod("onPostExecute", Any::class.java)
         check(callback.returnType == Void.TYPE && callback.isBridge && !Modifier.isStatic(callback.modifiers))
         val activityRef = taskClass.getDeclaredField("a")
@@ -85,6 +128,11 @@ class InstallViaUsbModule : XposedModule() {
             val owner = (activityRef.get(chain.thisObject) as? WeakReference<*>)?.get()
             if (owner?.javaClass != activityClass) return@intercept chain.proceed()
             val activity = activityClass.cast(owner) ?: return@intercept chain.proceed()
+
+            if (!isFeatureEnabled(activity, SettingsProvider.KEY_BYPASS_SIM)) {
+                return@intercept chain.proceed()
+            }
+
             val intent = activity.intent ?: return@intercept chain.proceed()
             if (activity.isFinishing || activity.isDestroyed) return@intercept chain.proceed()
 
@@ -100,7 +148,6 @@ class InstallViaUsbModule : XposedModule() {
 
             val option = if (isInput) "USB debugging (Security settings)" else "the Settings USB install switch"
             log(Log.INFO, TAG, "Overriding the SIM denial for $option.")
-            // null is Xiaomi's success result. The original callback handles persistence and UI.
             chain.proceed(arrayOfNulls<Any>(1))
         }
     }
@@ -123,6 +170,11 @@ class InstallViaUsbModule : XposedModule() {
             hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept { chain ->
                 val result = chain.proceed()
                 val activity = activityClass.cast(chain.thisObject) ?: return@intercept result
+
+                if (!isFeatureEnabled(activity, SettingsProvider.KEY_SKIP_COUNTDOWN)) {
+                    return@intercept result
+                }
+
                 if (Looper.myLooper() != Looper.getMainLooper() || activity.isFinishing ||
                     activity.isDestroyed || activity.callingPackage != SETTINGS ||
                     activity.intent?.action != INPUT_ACTION
@@ -134,7 +186,6 @@ class InstallViaUsbModule : XposedModule() {
                     return@intercept result
                 }
 
-                // The original last tick restores the localized label and enables the button.
                 handler.removeMessages(COUNTDOWN_TICK)
                 countdown.setInt(activity, 1)
                 val tick = Message.obtain(handler, COUNTDOWN_TICK)
@@ -149,8 +200,107 @@ class InstallViaUsbModule : XposedModule() {
         }
     }
 
+    // =========================================================================
+    // 系统设置（com.android.settings）Hook：绕过设备名称、蓝牙名称、热点名称的联网验证
+    // =========================================================================
+
+    private fun hookSettings(param: XposedModuleInterface.PackageReadyParam) {
+        val loader = param.classLoader
+        hookDeviceNameVerification(loader)
+        hookHotspotNameVerification(loader)
+        hookBluetoothNameVerification(loader)
+    }
+
+    private fun hookDeviceNameVerification(loader: ClassLoader) {
+        try {
+            val checkManagerClass = Class.forName("com.android.settings.DeviceNameCheckManager", false, loader)
+            val callbackInterface = Class.forName("com.android.settings.DeviceNameCheckManager\$GetResultSuccessCallback", false, loader)
+            val method = checkManagerClass.getDeclaredMethod(
+                "getDeviceNameCheckResult",
+                Context::class.java,
+                String::class.java,
+                Int::class.javaPrimitiveType,
+                callbackInterface
+            )
+            val resolveMethod = callbackInterface.methods.firstOrNull { it.name == "resolveResult" }
+
+            hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept { chain ->
+                val context = chain.getArg(0) as? Context
+                if (context != null && !isFeatureEnabled(context, SettingsProvider.KEY_BYPASS_DEVICE_NAME)) {
+                    return@intercept chain.proceed()
+                }
+
+                val inputName = chain.getArg(1) as? String
+                val callback = chain.getArg(3)
+                if (callback != null && resolveMethod != null) {
+                    resolveMethod.invoke(callback, inputName)
+                    log(Log.INFO, TAG, "Bypassed device name online check for '$inputName'.")
+                    return@intercept null
+                }
+                chain.proceed()
+            }
+            log(Log.INFO, TAG, "Hooked DeviceNameCheckManager.getDeviceNameCheckResult successfully.")
+        } catch (t: Throwable) {
+            log(Log.WARN, TAG, "Failed to hook DeviceNameCheckManager: ${t.message}")
+        }
+    }
+
+    private fun hookHotspotNameVerification(loader: ClassLoader) {
+        try {
+            val tetherClass = Class.forName("com.android.settings.wifi.EditTetherFragment", false, loader)
+            val method = tetherClass.declaredMethods.firstOrNull { it.name == "isSoftApSsidchanged" }
+            if (method != null) {
+                hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept { chain ->
+                    val activity = chain.thisObject as? Activity
+                    if (activity != null && !isFeatureEnabled(activity, SettingsProvider.KEY_BYPASS_HOTSPOT_NAME)) {
+                        return@intercept chain.proceed()
+                    }
+                    chain.proceed()
+                    log(Log.INFO, TAG, "Bypassed personal hotspot name online check.")
+                    false
+                }
+                log(Log.INFO, TAG, "Hooked EditTetherFragment.isSoftApSsidchanged successfully.")
+            }
+        } catch (t: Throwable) {
+            log(Log.WARN, TAG, "Failed to hook EditTetherFragment: ${t.message}")
+        }
+    }
+
+    private fun hookBluetoothNameVerification(loader: ClassLoader) {
+        try {
+            val miuiBTUtils = Class.forName("com.android.settings.bluetooth.MiuiBTUtils", false, loader)
+            
+            val complianceMethod = miuiBTUtils.declaredMethods.firstOrNull {
+                it.name == "isSupportNameComplianceCheck" && it.parameterTypes.size == 1 && it.parameterTypes[0] == Context::class.java
+            }
+            if (complianceMethod != null) {
+                hook(complianceMethod).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept { chain ->
+                    val context = chain.getArg(0) as? Context
+                    if (context != null && !isFeatureEnabled(context, SettingsProvider.KEY_BYPASS_BLUETOOTH_NAME)) {
+                        return@intercept chain.proceed()
+                    }
+                    log(Log.INFO, TAG, "Bypassed Bluetooth name compliance check.")
+                    false
+                }
+            }
+
+            val intlMethod = miuiBTUtils.declaredMethods.firstOrNull {
+                it.name == "isInternationalBuild" && it.parameterTypes.isEmpty()
+            }
+            if (intlMethod != null) {
+                hook(intlMethod).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept { chain ->
+                    true
+                }
+            }
+
+            log(Log.INFO, TAG, "Hooked MiuiBTUtils methods for Bluetooth compliance successfully.")
+        } catch (t: Throwable) {
+            log(Log.WARN, TAG, "Failed to hook MiuiBTUtils: ${t.message}")
+        }
+    }
+
     private companion object {
-        const val TAG = "InstallViaUsbWithoutSim"
+        const val TAG = "RemoveSystemRestrictions"
         const val DEVICE = "xuanyuan"
         const val BUILD = "OS4.0.3.0.XOACNXM"
         const val SDK = 37
