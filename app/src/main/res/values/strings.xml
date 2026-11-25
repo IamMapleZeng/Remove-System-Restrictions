@@ -25,15 +25,15 @@
     <string name="pref_skip_countdown_summary">开启 USB 调试（安全设置）时自动跳过警告倒计时</string>
 
     <string name="pref_bypass_hotspot_name_title">绕过个人热点名称联网验证</string>
-    <string name="pref_bypass_hotspot_name_summary">修改个人热点（SoftAP SSID）名称时免联网合规审核，可随意命名</string>
+    <string name="pref_bypass_hotspot_name_summary">跳过热点名称联网检查与后台复查，阻止校验触发的名称重置</string>
 
     <string name="pref_bypass_bluetooth_name_title">绕过蓝牙名称联网验证</string>
-    <string name="pref_bypass_bluetooth_name_summary">修改蓝牙设备名称时免联网合规审核，避免提示敏感词或断网报错</string>
+    <string name="pref_bypass_bluetooth_name_summary">跳过本机蓝牙名称联网检查与后台复查，阻止校验触发的名称重置</string>
 
     <string name="pref_bypass_device_name_title">绕过设备名称联网验证</string>
-    <string name="pref_bypass_device_name_summary">在系统关于本机中修改设备名称时免联网合规审核，避免提示敏感词</string>
+    <string name="pref_bypass_device_name_summary">跳过设备名及其 Wi-Fi Direct 派生名称的联网检查与后台复查</string>
 
-    <string name="pref_notice">提示：所有选项默认开启。修改开关后即时生效，无需重启设备。</string>
+    <string name="pref_notice">所有选项默认开启。名称后台保护需在 LSPosed 勾选权限管理并重启，之后修改开关即时生效。</string>
     <string name="tip_enabled">已开启模块功能</string>
     <string name="tip_disabled">已停用模块功能</string>
 

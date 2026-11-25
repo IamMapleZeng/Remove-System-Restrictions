@@ -4,7 +4,7 @@
 
 A Kotlin LSPosed module for the Xiaomi 15 Ultra (`xuanyuan`). It supports enabling USB installation and security debugging without a SIM card, skipping security-debugging countdowns, bypassing online name checks, and skipping APK installation verification. The Material 3 settings app supports English and Simplified Chinese.
 
-Current version **0.3.0**, version code **6**. Application ID is `io.github.iammaplezeng.removesystemrestrictions`.
+Current version **0.4.0**, version code **7**. Application ID is `io.github.iammaplezeng.removesystemrestrictions`.
 
 [Download the latest release](https://github.com/IamMapleZeng/Remove-system-restrictions/releases/latest) · [Report an issue](https://github.com/IamMapleZeng/Remove-system-restrictions/issues)
 
@@ -36,7 +36,7 @@ All feature switches are enabled by default. The app provides a master switch, f
 
 ## Installation and upgrades
 
-1. Install `Remove-system-restrictions-0.3.0-debug.apk` from Releases. Version 0.3.0 uses the same certificate as the 0.2.0 installation on the test device and supports an in-place update.
+1. Install `Remove-system-restrictions-0.4.0-debug.apk` from Releases. Version 0.4.0 uses the same certificate as the 0.3.0 installation on the test device and supports an in-place update.
 2. Enable the module in LSPosed and select the scopes needed for your features.
 
 | Scope | Purpose |
@@ -44,6 +44,7 @@ All feature switches are enabled by default. The app provides a master switch, f
 | Security Center, `com.miui.securitycenter` | USB SIM bypass and security-debugging countdowns |
 | Settings, `com.android.settings` | Device, hotspot, and Bluetooth names |
 | Package Installer, `com.miui.packageinstaller` | One-time authorization and installer developer verification prompts |
+| Permission Manager, `com.lbe.security.miui` | Background name checks and reset notification protection |
 | System Framework, `system` | System developer identity verification |
 
 3. **Restart the phone after upgrading or adding scopes** so all target processes load the new code.
@@ -84,3 +85,23 @@ Use JDK 17, Android SDK Platform 35, Build Tools 35.0.0, and the bundled Gradle 
 On macOS / Linux, run `./gradlew :app:assembleDebug`. The output is `app/build/outputs/apk/debug/app-debug.apk`. Published APKs use a debug certificate. Subsequent local builds need the same signing key to update an existing installation.
 
 The module uses the [libxposed API](https://github.com/libxposed/api).
+
+## Background name protection in 0.4.0
+
+Skipping the Settings rename check leaves background verification active. On the target device, Permission Manager's WNProvider schedules WNChecker.checkSchedule() about 15 seconds after an online check. Subsequent scheduling can also recheck cached names. A rejected name produces a miui.intent.action.wn.check.result broadcast that causes a reset to the default.
+
+Version 0.4.0 handles the following paths inside Permission Manager.
+
+- Completes synchronous and asynchronous provider requests for enabled name types without the corresponding network check.
+- Intercepts cache checks, immediate checks, and background network checks.
+- Suppresses name-reset notifications caused directly by cached or pushed keywords.
+
+Type 0 is hotspot, 1 is local Bluetooth, and 4 is device name. Wi-Fi Direct types 2/3 follow the device-name switch. The three feature switches and master switch are read when checks execute. Existing cached data is retained so disabling a switch restores stock checking.
+
+**Select Permission Manager (com.lbe.security.miui) in LSPosed, then restart.** The target is Permission Manager 4.0.0 (versionCode 400), with a DEX fingerprint check. Protection requires the module to remain enabled. Firmware or Permission Manager updates may require adaptation.
+
+The update also fixes Context lookup in the hotspot fragment and makes the Bluetooth region-helper bypass honor its feature switch.
+
+Targeted validation includes renaming while online, waiting beyond the 15-second recheck interval, reopening Settings, checking retention after restart, and disabling each name switch to compare the stock flow. Completed checks are recorded in the delivery notes.
+
+On-device 0.4.0 validation: after updating, selecting Permission Manager, and restarting, logs confirmed registration of the background name hooks and interception of hotspot (type 0) and derived Wi-Fi Direct device-name (type 2) cache requests. The user changed the device, Bluetooth, and hotspot names while online and confirmed no reset after at least one minute. Longer online periods, multiple restarts, switch-off regression, and deliberate triggering of background remote-check and cached-reset notification branches remain unverified.

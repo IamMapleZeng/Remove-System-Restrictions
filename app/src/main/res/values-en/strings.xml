@@ -24,15 +24,15 @@
     <string name="pref_skip_countdown_summary">Automatically bypasses the 5-second countdown on USB security settings</string>
 
     <string name="pref_bypass_hotspot_name_title">Bypass Hotspot Name Check</string>
-    <string name="pref_bypass_hotspot_name_summary">Allows changing personal hotspot (SoftAP SSID) without online compliance verification</string>
+    <string name="pref_bypass_hotspot_name_summary">Skip hotspot name checks and background rechecks that reset the saved name</string>
 
     <string name="pref_bypass_bluetooth_name_title">Bypass Bluetooth Name Check</string>
-    <string name="pref_bypass_bluetooth_name_summary">Allows changing Bluetooth name without online compliance verification</string>
+    <string name="pref_bypass_bluetooth_name_summary">Skip local Bluetooth name checks and background rechecks that reset the saved name</string>
 
     <string name="pref_bypass_device_name_title">Bypass Device Name Check</string>
-    <string name="pref_bypass_device_name_summary">Allows changing Device Name without online compliance verification</string>
+    <string name="pref_bypass_device_name_summary">Skip device name and derived Wi-Fi Direct name checks, including background rechecks</string>
 
-    <string name="pref_notice">Note: All options are enabled by default. Changes take effect immediately without reboot.</string>
+    <string name="pref_notice">All options are enabled by default. For background name protection, select Permission Manager in LSPosed and restart. Later switch changes apply immediately.</string>
     <string name="tip_enabled">Module hooks enabled</string>
     <string name="tip_disabled">Module hooks disabled</string>
 

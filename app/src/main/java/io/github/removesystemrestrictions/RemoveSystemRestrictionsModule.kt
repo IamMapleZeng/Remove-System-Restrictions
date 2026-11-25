@@ -23,6 +23,8 @@ class RemoveSystemRestrictionsModule : XposedModule() {
     private var isSecurityCenterProcess = false
     private var isSettingsProcess = false
     private var isInstallerProcess = false
+    private var isPermissionManagerProcess = false
+    private val nameComplianceHooks by lazy { NameComplianceHooks(this, ::isFeatureEnabled) }
     private val installationHooks by lazy { InstallationHooks(this, ::isFeatureEnabled) }
 
     override fun onModuleLoaded(param: XposedModuleInterface.ModuleLoadedParam) {
@@ -31,12 +33,22 @@ class RemoveSystemRestrictionsModule : XposedModule() {
                 SECURITY_CENTER -> isSecurityCenterProcess = true
                 SETTINGS -> isSettingsProcess = true
                 InstallationHooks.INSTALLER -> isInstallerProcess = true
+                NameComplianceHooks.PACKAGE -> isPermissionManagerProcess = true
             }
         }
     }
 
     override fun onPackageReady(param: XposedModuleInterface.PackageReadyParam) {
-        if (isSecurityCenterProcess && param.isFirstPackage && param.packageName == SECURITY_CENTER) {
+        if (isPermissionManagerProcess && param.isFirstPackage && param.packageName == NameComplianceHooks.PACKAGE) {
+            if (Build.DEVICE != DEVICE || Build.VERSION.INCREMENTAL != BUILD || Build.VERSION.SDK_INT != SDK) return
+            try {
+                nameComplianceHooks.install(param.classLoader, param.applicationInfo.sourceDir)
+            } catch (error: Exception) {
+                log(Log.WARN, TAG, "Background name hook unavailable.", error)
+            } catch (error: LinkageError) {
+                log(Log.WARN, TAG, "Background name hook unavailable.", error)
+            }
+        } else if (isSecurityCenterProcess && param.isFirstPackage && param.packageName == SECURITY_CENTER) {
             hookSecurityCenter(param)
         } else if (isSettingsProcess && param.isFirstPackage && param.packageName == SETTINGS) {
             hookSettings(param)
@@ -249,7 +261,13 @@ class RemoveSystemRestrictionsModule : XposedModule() {
 
             hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept { chain ->
                 val context = chain.getArg(0) as? Context
-                if (context != null && !isFeatureEnabled(context, SettingsProvider.KEY_BYPASS_DEVICE_NAME)) {
+                val bluetoothEditor = context?.javaClass?.name ==
+                    "com.android.settings.bluetooth.BluetoothDeviceNameEditActivity" ||
+                    (context as? Activity)?.intent?.getBundleExtra(":settings:show_fragment_args")
+                        ?.getString(":miui:starting_window_label") == "bluetooth_label"
+                val key = if (bluetoothEditor) SettingsProvider.KEY_BYPASS_BLUETOOTH_NAME
+                    else NameComplianceHooks.featureForType(chain.getArg(2) as Int)
+                if (context == null || key == null || !isFeatureEnabled(context, key)) {
                     return@intercept chain.proceed()
                 }
 
@@ -257,7 +275,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
                 val callback = chain.getArg(3)
                 if (callback != null && resolveMethod != null) {
                     resolveMethod.invoke(callback, inputName)
-                    log(Log.INFO, TAG, "Bypassed device name online check for '$inputName'.")
+                    log(Log.INFO, TAG, "Bypassed name editing check, type=${chain.getArg(2)}.")
                     return@intercept null
                 }
                 chain.proceed()
@@ -271,19 +289,19 @@ class RemoveSystemRestrictionsModule : XposedModule() {
     private fun hookHotspotNameVerification(loader: ClassLoader) {
         try {
             val tetherClass = Class.forName("com.android.settings.wifi.EditTetherFragment", false, loader)
-            val method = tetherClass.declaredMethods.firstOrNull { it.name == "isSoftApSsidchanged" }
-            if (method != null) {
-                hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept { chain ->
-                    val activity = chain.thisObject as? Activity
-                    if (activity != null && !isFeatureEnabled(activity, SettingsProvider.KEY_BYPASS_HOTSPOT_NAME)) {
-                        return@intercept chain.proceed()
-                    }
-                    chain.proceed()
-                    log(Log.INFO, TAG, "Bypassed personal hotspot name online check.")
-                    false
+            val method = tetherClass.getDeclaredMethod("isSoftApSsidchanged")
+            val getContext = tetherClass.getMethod("getContext")
+            hook(method).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept { chain ->
+                val context = getContext.invoke(chain.thisObject) as? Context
+                if (context == null || !isFeatureEnabled(context, SettingsProvider.KEY_BYPASS_HOTSPOT_NAME)) {
+                    return@intercept chain.proceed()
                 }
-                log(Log.INFO, TAG, "Hooked EditTetherFragment.isSoftApSsidchanged successfully.")
+                chain.proceed()
+                log(Log.INFO, TAG, "Bypassed personal hotspot name online check.")
+                false
             }
+            deoptimize(tetherClass.getDeclaredMethod("onSave"))
+            log(Log.INFO, TAG, "Hooked EditTetherFragment.isSoftApSsidchanged successfully.")
         } catch (t: Throwable) {
             log(Log.WARN, TAG, "Failed to hook EditTetherFragment: ${t.message}")
         }
@@ -299,7 +317,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
             if (complianceMethod != null) {
                 hook(complianceMethod).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept { chain ->
                     val context = chain.getArg(0) as? Context
-                    if (context != null && !isFeatureEnabled(context, SettingsProvider.KEY_BYPASS_BLUETOOTH_NAME)) {
+                    if (context == null || !isFeatureEnabled(context, SettingsProvider.KEY_BYPASS_BLUETOOTH_NAME)) {
                         return@intercept chain.proceed()
                     }
                     log(Log.INFO, TAG, "Bypassed Bluetooth name compliance check.")
@@ -310,8 +328,15 @@ class RemoveSystemRestrictionsModule : XposedModule() {
             val intlMethod = miuiBTUtils.declaredMethods.firstOrNull {
                 it.name == "isInternationalBuild" && it.parameterTypes.isEmpty()
             }
+            val currentApplication = getInvoker(
+                Class.forName("android.app.ActivityThread").getDeclaredMethod("currentApplication")
+            )
             if (intlMethod != null) {
                 hook(intlMethod).setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept { chain ->
+                    val context = currentApplication.invoke(null) as? Context
+                    if (context == null || !isFeatureEnabled(context, SettingsProvider.KEY_BYPASS_BLUETOOTH_NAME)) {
+                        return@intercept chain.proceed()
+                    }
                     true
                 }
             }

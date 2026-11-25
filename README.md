@@ -4,7 +4,7 @@
 
 小米 15 Ultra（`xuanyuan`）上的 Kotlin LSPosed 模块，提供免 SIM 卡开启 USB 安装与安全调试、跳过安全调试倒计时、免联网验证修改名称，以及 APK 安装验证跳过功能。应用内提供 Material 3 设置界面和中英文切换。
 
-当前版本 **0.3.0**，内部版本号 **6**。应用包名为 `io.github.iammaplezeng.removesystemrestrictions`。
+当前版本 **0.4.0**，内部版本号 **7**。应用包名为 `io.github.iammaplezeng.removesystemrestrictions`。
 
 [下载最新版本](https://github.com/IamMapleZeng/Remove-system-restrictions/releases/latest) · [反馈问题](https://github.com/IamMapleZeng/Remove-system-restrictions/issues)
 
@@ -36,7 +36,7 @@ USB、安全调试和新增安装功能按上述系统中的实现适配。安�
 
 ## 安装与升级
 
-1. 下载 Release 中的 `Remove-system-restrictions-0.3.0-debug.apk` 并安装。0.3.0 与此前安装在测试手机上的 0.2.0 使用相同签名，可覆盖升级。
+1. 下载 Release 中的 `Remove-system-restrictions-0.4.0-debug.apk` 并安装。0.4.0 与此前安装在测试手机上的 0.3.0 使用相同签名，可覆盖升级。
 2. 在 LSPosed 中启用模块，并按需勾选以下作用域。
 
 | 作用域 | 用途 |
@@ -44,6 +44,7 @@ USB、安全调试和新增安装功能按上述系统中的实现适配。安�
 | 安全中心，`com.miui.securitycenter` | USB 安装与安全调试免 SIM 卡、跳过倒计时 |
 | 系统设置，`com.android.settings` | 设备、热点及蓝牙名称修改 |
 | 应用包安装程序，`com.miui.packageinstaller` | 单次安装授权及安装器开发者验证提示 |
+| 权限管理，`com.lbe.security.miui` | 后台名称检查和重置通知保护 |
 | 系统框架，`system` | 系统侧开发者身份验证 |
 
 3. **新增作用域或升级模块后重启手机**，使所有目标进程加载新代码。
@@ -84,3 +85,23 @@ APK 签名冲突、文件损坏、版本兼容性和其他安装限制仍可能�
 macOS / Linux 使用 `./gradlew :app:assembleDebug`。输出为 `app/build/outputs/apk/debug/app-debug.apk`。发布 APK 使用调试签名，本机后续构建需使用相同签名密钥才能覆盖已有安装。
 
 模块使用 [libxposed API](https://github.com/libxposed/api)。
+
+## 0.4.0 名称后台保护
+
+只跳过设置中的改名检查，无法覆盖后台复查。实机权限管理的 WNProvider 会在联网检查后约 15 秒安排 WNChecker.checkSchedule()，后续调度也会重新检查缓存名称。检测命中时发送 miui.intent.action.wn.check.result 广播，系统据此恢复默认名称。
+
+0.4.0 在权限管理进程中处理以下入口。
+
+- 对已开启功能的名称，直接完成同步/异步 Provider 请求，避免发起对应联网检查。
+- 拦截缓存检查、即时检查和后台联网检查。
+- 拦截因缓存或下发敏感词直接触发的名称重置通知。
+
+类型 0 对应热点，1 对应本机蓝牙，4 对应设备名；类型 2/3 的 Wi-Fi Direct 派生名称随设备名开关控制。三个开关及总开关在执行检查时读取。此前缓存的数据保留，开关关闭后恢复原厂检查。
+
+**需要在 LSPosed 新增勾选权限管理（com.lbe.security.miui），并重启手机。** 当前适配权限管理 4.0.0（versionCode 400），并核对其 DEX 指纹。保护依赖模块持续启用，系统或权限管理更新后可能需要重新适配。
+
+同时修正热点页面获取 Context 的方式，以及蓝牙地区判断绕过未读取功能开关的问题。
+
+目标验证包含联网改名、等待超过 15 秒复查周期、反复打开设置及重启后的名称保持，并分别关闭名称开关检查原厂流程。具体完成情况以本次交付记录为准。
+
+0.4.0 实机记录：安装更新、勾选权限管理并重启后，日志确认后台名称 Hook 注册成功，并拦截了热点（类型 0）及 Wi-Fi Direct 派生设备名（类型 2）的缓存请求。使用者联网修改设备名、蓝牙名和热点名，等待至少 1 分钟后确认没有重置。更长时间联网、多次重启、各名称开关关闭后的回归，以及后台远程检查和缓存重置通知分支的主动触发尚未单独验证。
