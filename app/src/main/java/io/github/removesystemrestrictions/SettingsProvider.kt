@@ -23,6 +23,7 @@ class SettingsProvider : ContentProvider() {
         const val KEY_BYPASS_SIM = "bypass_sim"
         const val KEY_SKIP_INSTALL_AUTH = "skip_install_auth"
         const val KEY_SKIP_DEVELOPER_VERIFICATION = "skip_developer_verification"
+        const val KEY_SKIP_SYSTEM_CONFIRMATIONS = "skip_system_confirmations"
         const val KEY_SKIP_COUNTDOWN = "skip_countdown"
 
         // 联网验证绕过

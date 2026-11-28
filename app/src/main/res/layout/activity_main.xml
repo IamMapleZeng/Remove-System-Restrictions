@@ -15,6 +15,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            app:menu="@menu/main_toolbar"
             app:title="@string/app_name"
             app:titleTextAppearance="?attr/textAppearanceTitleLarge" />
 
@@ -94,65 +95,38 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 通用设置 Card（语言切换） -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/category_general"
-                android:textAppearance="?attr/textAppearanceLabelLarge"
-                android:textColor="?attr/colorPrimary"
-                android:layout_marginStart="4dp"
-                android:layout_marginBottom="8dp" />
-
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="20dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLowest">
-
+                app:cardCornerRadius="16dp">
                 <LinearLayout
-                    android:id="@+id/layout_language_setting"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="14dp">
-
+                    android:padding="16dp">
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical">
-
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/pref_language_title"
-                            android:textAppearance="?attr/textAppearanceBodyLarge"
-                            android:textColor="?attr/colorOnSurface" />
-
+                            android:text="@string/pref_skip_system_confirmations_title"
+                            android:textAppearance="?attr/textAppearanceBodyLarge" />
                         <TextView
-                            android:id="@+id/tv_current_language"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/lang_follow_system"
-                            android:textAppearance="?attr/textAppearanceBodySmall"
-                            android:textColor="?attr/colorPrimary" />
+                            android:text="@string/pref_skip_system_confirmations_summary"
+                            android:textAppearance="?attr/textAppearanceBodySmall" />
                     </LinearLayout>
-
-                    <TextView
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch_skip_system_confirmations"
+                        android:contentDescription="@string/pref_skip_system_confirmations_title"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="›"
-                        android:textSize="22sp"
-                        android:textColor="?attr/colorOutline" />
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

@@ -25,6 +25,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
     private var isInstallerProcess = false
     private var isPermissionManagerProcess = false
     private val nameComplianceHooks by lazy { NameComplianceHooks(this, ::isFeatureEnabled) }
+    private val systemConfirmationHooks by lazy { SystemConfirmationHooks(this, ::isFeatureEnabled) }
     private val installationHooks by lazy { InstallationHooks(this, ::isFeatureEnabled) }
 
     override fun onModuleLoaded(param: XposedModuleInterface.ModuleLoadedParam) {
@@ -119,6 +120,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
             }
             installVerificationHook(param.classLoader)
             installCountdownHooks(param.classLoader)
+            systemConfirmationHooks.installSecurityCenter(param.classLoader)
             log(Log.INFO, TAG, "Hooks registered for USB verification and the security debugging countdown.")
         } catch (error: Exception) {
             log(Log.WARN, TAG, "Hook unavailable. Stock verification remains active.", error)
@@ -244,6 +246,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
         hookDeviceNameVerification(loader)
         hookHotspotNameVerification(loader)
         hookBluetoothNameVerification(loader)
+        systemConfirmationHooks.installSettings(loader, param.applicationInfo.sourceDir)
     }
 
     private fun hookDeviceNameVerification(loader: ClassLoader) {

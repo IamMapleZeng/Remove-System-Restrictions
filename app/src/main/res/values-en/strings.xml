@@ -41,4 +41,6 @@
     <string name="pref_skip_install_auth_summary">Skip network-check warnings and one-time authorization after you tap Install</string>
     <string name="pref_skip_developer_verification_title">Skip developer identity verification</string>
     <string name="pref_skip_developer_verification_summary">Skip Xiaomi installer prompts and system developer verification; select System Framework and restart</string>
+    <string name="pref_skip_system_confirmations_title">Skip system permission warnings and countdowns</string>
+    <string name="pref_skip_system_confirmations_summary">Automatically confirm special permissions, accessibility, USB security, ADB installation, root, Fastboot option and privacy revocation. Enable Security Center and Settings scopes, then restart.</string>
 </resources>

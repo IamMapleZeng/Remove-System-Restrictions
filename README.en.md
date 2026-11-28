@@ -1,10 +1,22 @@
 # Remove system restrictions
 
+## 0.5.1 interface update
+
+Language settings are now available through the globe icon in the top-right toolbar. The old language card has been removed.
+
+## 0.5.0 development update
+
+A new switch, enabled by default and controlled by the master switch, automatically accepts verified system permission warnings. It covers the shared Security Center special permission screens (notification access, unknown-source installation, usage access, device administration, USB debugging, accessibility, MIUI optimization and OAID), USB security confirmation steps, stock root authorization, ADB installation confirmation, accessibility service requests, the Settings Fastboot option and privacy authorization revocation.
+
+Enable the Security Center and Settings LSPosed scopes and restart after updating. Disabling the new switch restores these confirmation paths; the existing USB countdown-only switch remains independent. Original callbacks perform the actual operations and return results. Caller checks and subsequent verification stages remain in place.
+
+This covers specific firmware entry points, rather than arbitrary dialogs. Factory reset, formatting, lock-screen authentication and unrelated dialogs are outside this implementation. All 9 class reflection contracts and target DEX fingerprints have been checked against the connected device's APKs. Runtime activation and switch-off regressions still require LSPosed testing. An APK with a different signing certificate cannot replace an existing installation.
+
 [简体中文](README.md) · **English**
 
 A Kotlin LSPosed module for the Xiaomi 15 Ultra (`xuanyuan`). It supports enabling USB installation and security debugging without a SIM card, skipping security-debugging countdowns, bypassing online name checks, and skipping APK installation verification. The Material 3 settings app supports English and Simplified Chinese.
 
-Current version **0.4.0**, version code **7**. Application ID is `io.github.iammaplezeng.removesystemrestrictions`.
+Current version **0.5.1**, version code **9**. Application ID is `io.github.iammaplezeng.removesystemrestrictions`.
 
 [Download the latest release](https://github.com/IamMapleZeng/Remove-system-restrictions/releases/latest) · [Report an issue](https://github.com/IamMapleZeng/Remove-system-restrictions/issues)
 
@@ -36,7 +48,7 @@ All feature switches are enabled by default. The app provides a master switch, f
 
 ## Installation and upgrades
 
-1. Install `Remove-system-restrictions-0.4.0-debug.apk` from Releases. Version 0.4.0 uses the same certificate as the 0.3.0 installation on the test device and supports an in-place update.
+1. Download `Remove-system-restrictions-0.5.1-debug.apk`. This release uses a different certificate from 0.4.0 and cannot update it in place. Record your settings and scopes, uninstall the old version, install this release, re-enable the module and its scopes in LSPosed, and restart. Devices using the 0.5.0 APK built in this session support an in-place update to 0.5.1.
 2. Enable the module in LSPosed and select the scopes needed for your features.
 
 | Scope | Purpose |

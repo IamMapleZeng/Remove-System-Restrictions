@@ -4,9 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.Bundle
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import java.util.Locale
@@ -50,18 +50,19 @@ class MainActivity : AppCompatActivity() {
 
         prefs.registerOnSharedPreferenceChangeListener(preferenceListener)
 
-        // 语言切换入口
-        val tvCurrentLang = findViewById<TextView>(R.id.tv_current_language)
-        val layoutLanguage = findViewById<android.view.View>(R.id.layout_language_setting)
-        updateLanguageSummary(tvCurrentLang)
-
-        layoutLanguage.setOnClickListener {
-            showLanguageDialog(tvCurrentLang)
+        findViewById<MaterialToolbar>(R.id.toolbar).setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_language) {
+                showLanguageDialog()
+                true
+            } else {
+                false
+            }
         }
 
         // 功能开关
         val switchMaster = findViewById<MaterialSwitch>(R.id.switch_master)
         val switchBypassSim = findViewById<MaterialSwitch>(R.id.switch_bypass_sim)
+        val systemConfirmations = findViewById<MaterialSwitch>(R.id.switch_skip_system_confirmations)
         val switchSkipCountdown = findViewById<MaterialSwitch>(R.id.switch_skip_countdown)
         val switchBypassHotspot = findViewById<MaterialSwitch>(R.id.switch_bypass_hotspot_name)
         val switchBypassBt = findViewById<MaterialSwitch>(R.id.switch_bypass_bluetooth_name)
@@ -70,7 +71,13 @@ class MainActivity : AppCompatActivity() {
         val skipInstallAuth = findViewById<MaterialSwitch>(R.id.switch_skip_install_auth)
         val skipDeveloperVerification = findViewById<MaterialSwitch>(R.id.switch_skip_developer_verification)
 
+        systemConfirmations.isChecked = prefs.getBoolean(SettingsProvider.KEY_SKIP_SYSTEM_CONFIRMATIONS, true)
+        systemConfirmations.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_SKIP_SYSTEM_CONFIRMATIONS, checked).apply()
+        }
+
         val subSwitches = arrayOf(
+            systemConfirmations,
             skipInstallAuth,
             skipDeveloperVerification,
             switchBypassSim,
@@ -131,16 +138,7 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun updateLanguageSummary(tv: TextView) {
-        val current = prefs.getString(SettingsProvider.KEY_LANGUAGE, LANG_SYSTEM) ?: LANG_SYSTEM
-        tv.text = when (current) {
-            LANG_ZH -> getString(R.string.lang_chinese)
-            LANG_EN -> getString(R.string.lang_english)
-            else -> getString(R.string.lang_follow_system)
-        }
-    }
-
-    private fun showLanguageDialog(tv: TextView) {
+    private fun showLanguageDialog() {
         val options = arrayOf(
             getString(R.string.lang_follow_system),
             getString(R.string.lang_chinese),
