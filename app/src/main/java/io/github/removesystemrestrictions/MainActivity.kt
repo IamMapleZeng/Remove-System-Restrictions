@@ -25,6 +25,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rowIdleDimDelay: View
     private lateinit var switchMaster: MaterialSwitch
     private lateinit var switchIdleDim: MaterialSwitch
+    private lateinit var switchGlobalBlackout: MaterialSwitch
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         contentResolver.notifyChange(SettingsProvider.CONTENT_URI, null)
     }
@@ -96,6 +97,7 @@ class MainActivity : AppCompatActivity() {
         val sanitizeScreenshotWatermark = findViewById<MaterialSwitch>(R.id.switch_sanitize_screenshot_watermark)
         val switchUnlockNeverSleep = findViewById<MaterialSwitch>(R.id.switch_unlock_never_sleep)
         switchIdleDim = findViewById(R.id.switch_idle_dim)
+        switchGlobalBlackout = findViewById(R.id.switch_global_blackout)
         textCurrentTimeout = findViewById(R.id.text_current_timeout)
         textIdleDimDelayValue = findViewById(R.id.text_idle_dim_delay_value)
         rowIdleDimDelay = findViewById(R.id.row_idle_dim_delay)
@@ -123,7 +125,8 @@ class MainActivity : AppCompatActivity() {
             disableInvisibleWatermark,
             sanitizeScreenshotWatermark,
             switchUnlockNeverSleep,
-            switchIdleDim
+            switchIdleDim,
+            switchGlobalBlackout
         )
 
         // 原有选项默认开启，隐水印去除与防烧屏降亮度默认关闭（按需开启）
@@ -150,7 +153,9 @@ class MainActivity : AppCompatActivity() {
             SettingsProvider.defaultValueForKey(SettingsProvider.KEY_UNLOCK_NEVER_SLEEP)
         )
         val idleDimOn = readIdleDimEnabled()
+        val globalBlackoutOn = readGlobalBlackoutEnabled()
         switchIdleDim.isChecked = idleDimOn
+        switchGlobalBlackout.isChecked = globalBlackoutOn
         textIdleDimDelayValue.text = "${formatDuration(readIdleDimDelay())}  ›"
 
         skipInstallAuth.setOnCheckedChangeListener { _, checked ->
@@ -170,17 +175,34 @@ class MainActivity : AppCompatActivity() {
         }
         switchIdleDim.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(SettingsProvider.KEY_IDLE_DIM_ENABLED, checked).apply()
-            updateIdleDimDelayRow(switchMaster.isChecked && checked)
-            broadcastNeverSleepConfig(switchMaster.isChecked && checked, readIdleDimDelay())
+            if (!checked && switchGlobalBlackout.isChecked) {
+                switchGlobalBlackout.isChecked = false
+            }
+            val effectiveDim = switchMaster.isChecked && checked
+            val effectiveBlackout = effectiveDim && switchGlobalBlackout.isChecked
+            updateIdleDimDelayRow(effectiveDim)
+            broadcastNeverSleepConfig(effectiveDim, effectiveBlackout, readIdleDimDelay())
+        }
+        switchGlobalBlackout.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_GLOBAL_BLACKOUT_ENABLED, checked).apply()
+            if (checked && !switchIdleDim.isChecked) {
+                switchIdleDim.isChecked = true
+            }
+            val effectiveDim = switchMaster.isChecked && switchIdleDim.isChecked
+            val effectiveBlackout = effectiveDim && checked
+            updateIdleDimDelayRow(effectiveDim)
+            broadcastNeverSleepConfig(effectiveDim, effectiveBlackout, readIdleDimDelay())
         }
         updateSubSwitches(isMasterOn, subSwitches)
-        updateIdleDimDelayRow(isMasterOn && idleDimOn)
+        updateIdleDimDelayRow(isMasterOn && (idleDimOn || globalBlackoutOn))
 
         switchMaster.setOnCheckedChangeListener { _, isChecked ->
             prefs.edit().putBoolean(SettingsProvider.KEY_MASTER_ENABLED, isChecked).apply()
             updateSubSwitches(isChecked, subSwitches)
-            updateIdleDimDelayRow(isChecked && switchIdleDim.isChecked)
-            broadcastNeverSleepConfig(isChecked && switchIdleDim.isChecked, readIdleDimDelay())
+            val effectiveDim = isChecked && switchIdleDim.isChecked
+            val effectiveBlackout = effectiveDim && switchGlobalBlackout.isChecked
+            updateIdleDimDelayRow(effectiveDim)
+            broadcastNeverSleepConfig(effectiveDim, effectiveBlackout, readIdleDimDelay())
             Toast.makeText(this, if (isChecked) R.string.tip_enabled else R.string.tip_disabled, Toast.LENGTH_SHORT).show()
         }
 
@@ -209,7 +231,9 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         updateTimeoutDisplay()
         val masterOn = prefs.getBoolean(SettingsProvider.KEY_MASTER_ENABLED, true)
-        broadcastNeverSleepConfig(masterOn && readIdleDimEnabled(), readIdleDimDelay())
+        val dimOn = masterOn && readIdleDimEnabled()
+        val blackoutOn = dimOn && readGlobalBlackoutEnabled()
+        broadcastNeverSleepConfig(dimOn, blackoutOn, readIdleDimDelay())
     }
 
     override fun onDestroy() {
@@ -228,6 +252,17 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun readGlobalBlackoutEnabled(): Boolean {
+        val sys = Settings.System.getInt(contentResolver, NeverSleepHooks.SYS_KEY_GLOBAL_BLACKOUT_ENABLED, -1)
+        if (sys != -1) {
+            return sys == 1
+        }
+        return prefs.getBoolean(
+            SettingsProvider.KEY_GLOBAL_BLACKOUT_ENABLED,
+            SettingsProvider.defaultValueForKey(SettingsProvider.KEY_GLOBAL_BLACKOUT_ENABLED)
+        )
+    }
+
     private fun readIdleDimDelay(): Long {
         val sys = Settings.System.getLong(contentResolver, NeverSleepHooks.SYS_KEY_IDLE_DIM_DELAY_MS, -1L)
         if (sys > 0L) {
@@ -236,9 +271,10 @@ class MainActivity : AppCompatActivity() {
         return prefs.getLong(SettingsProvider.KEY_IDLE_DIM_DELAY_MS, NeverSleepHooks.DEFAULT_IDLE_DIM_DELAY_MS)
     }
 
-    private fun broadcastNeverSleepConfig(enabled: Boolean, delayMs: Long) {
+    private fun broadcastNeverSleepConfig(enabled: Boolean, globalBlackout: Boolean, delayMs: Long) {
         val intent = Intent(NeverSleepHooks.ACTION_UPDATE_CONFIG).apply {
             putExtra(SettingsProvider.KEY_IDLE_DIM_ENABLED, enabled)
+            putExtra(SettingsProvider.KEY_GLOBAL_BLACKOUT_ENABLED, globalBlackout)
             putExtra(SettingsProvider.KEY_IDLE_DIM_DELAY_MS, delayMs)
             addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
         }
@@ -281,7 +317,9 @@ class MainActivity : AppCompatActivity() {
                 val selected = IDLE_DIM_DELAY_VALUES_MS[which]
                 prefs.edit().putLong(SettingsProvider.KEY_IDLE_DIM_DELAY_MS, selected).apply()
                 textIdleDimDelayValue.text = "${formatDuration(selected)}  ›"
-                broadcastNeverSleepConfig(switchMaster.isChecked && switchIdleDim.isChecked, selected)
+                val effectiveDim = switchMaster.isChecked && switchIdleDim.isChecked
+                val effectiveBlackout = effectiveDim && switchGlobalBlackout.isChecked
+                broadcastNeverSleepConfig(effectiveDim, effectiveBlackout, selected)
                 dialog.dismiss()
             }
             .setNegativeButton(android.R.string.cancel, null)

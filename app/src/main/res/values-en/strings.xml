@@ -61,6 +61,8 @@
     <string name="pref_unlock_never_sleep_summary">Restores the native \"Never\" option in Lock screen → Sleep on OLED devices. Enable Settings scope.</string>
     <string name="pref_idle_dim_title">Anti-Burn-in Idle Dim (No Lock)</string>
     <string name="pref_idle_dim_summary">When set to Never, lowers brightness to hardware minimum after inactivity without locking; touch to restore. Enable System Framework and reboot.</string>
+    <string name="pref_global_blackout_title">Global Blackout</string>
+    <string name="pref_global_blackout_summary">Turns the entire screen pure black in addition to minimum brightness after the idle delay to maximize OLED burn-in protection; touch to restore.</string>
     <string name="pref_idle_dim_delay_label">Idle Delay</string>
     <string name="pref_idle_dim_delay_title">Select Idle Delay</string>
 </resources>

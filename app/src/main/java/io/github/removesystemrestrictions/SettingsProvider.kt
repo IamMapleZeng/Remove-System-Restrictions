@@ -38,6 +38,7 @@ class SettingsProvider : ContentProvider() {
         // 永不息屏 (NeverSleep)
         const val KEY_UNLOCK_NEVER_SLEEP = "unlock_never_sleep"
         const val KEY_IDLE_DIM_ENABLED = "idle_dim_enabled"
+        const val KEY_GLOBAL_BLACKOUT_ENABLED = "global_blackout_enabled"
         const val KEY_IDLE_DIM_DELAY_MS = "idle_dim_delay_ms"
 
         const val COLUMN_KEY = "key"
@@ -47,7 +48,8 @@ class SettingsProvider : ContentProvider() {
             return when (key) {
                 KEY_DISABLE_INVISIBLE_WATERMARK,
                 KEY_SANITIZE_SCREENSHOT_WATERMARK,
-                KEY_IDLE_DIM_ENABLED -> false
+                KEY_IDLE_DIM_ENABLED,
+                KEY_GLOBAL_BLACKOUT_ENABLED -> false
                 else -> true
             }
         }
