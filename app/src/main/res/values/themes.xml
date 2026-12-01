@@ -3,5 +3,30 @@
     <style name="Theme.RemoveSystemRestrictions" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+
+        <item name="colorPrimary">@color/sage_light_primary</item>
+        <item name="colorOnPrimary">@color/sage_light_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/sage_light_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/sage_light_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/sage_light_secondary</item>
+        <item name="colorOnSecondary">@color/sage_light_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/sage_light_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/sage_light_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/sage_light_tertiary</item>
+        <item name="colorOnTertiary">@color/sage_light_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/sage_light_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/sage_light_onTertiaryContainer</item>
+        <item name="android:colorBackground">@color/sage_light_surface</item>
+        <item name="colorSurface">@color/sage_light_surface</item>
+        <item name="colorOnSurface">@color/sage_light_onSurface</item>
+        <item name="colorSurfaceVariant">@color/sage_light_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/sage_light_onSurfaceVariant</item>
+        <item name="colorOutline">@color/sage_light_outline</item>
+        <item name="colorOutlineVariant">@color/sage_light_outlineVariant</item>
+        <item name="colorSurfaceContainerLowest">@color/sage_light_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerLow">@color/sage_light_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/sage_light_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/sage_light_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/sage_light_surfaceContainerHighest</item>
     </style>
 </resources>

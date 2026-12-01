@@ -1,4 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="icon_background">#1E293B</color>
+    <color name="icon_background">#2B5035</color>
+
+    <!-- Material 3 Sage Green (Light) -->
+    <color name="sage_light_primary">#42684B</color>
+    <color name="sage_light_onPrimary">#FFFFFF</color>
+    <color name="sage_light_primaryContainer">#C3EECA</color>
+    <color name="sage_light_onPrimaryContainer">#00210C</color>
+    <color name="sage_light_secondary">#526353</color>
+    <color name="sage_light_onSecondary">#FFFFFF</color>
+    <color name="sage_light_secondaryContainer">#D5E8D4</color>
+    <color name="sage_light_onSecondaryContainer">#101F13</color>
+    <color name="sage_light_tertiary">#39656E</color>
+    <color name="sage_light_onTertiary">#FFFFFF</color>
+    <color name="sage_light_tertiaryContainer">#BDEAF5</color>
+    <color name="sage_light_onTertiaryContainer">#001F25</color>
+    <color name="sage_light_surface">#F7FBF4</color>
+    <color name="sage_light_onSurface">#181D18</color>
+    <color name="sage_light_surfaceVariant">#DDE5DA</color>
+    <color name="sage_light_onSurfaceVariant">#414941</color>
+    <color name="sage_light_outline">#727970</color>
+    <color name="sage_light_outlineVariant">#C1C9BE</color>
+    <color name="sage_light_surfaceContainerLowest">#FFFFFF</color>
+    <color name="sage_light_surfaceContainerLow">#F1F5EE</color>
+    <color name="sage_light_surfaceContainer">#EBEFE8</color>
+    <color name="sage_light_surfaceContainerHigh">#E5EAE2</color>
+    <color name="sage_light_surfaceContainerHighest">#E0E4DD</color>
+
+    <!-- Material 3 Sage Green (Dark) -->
+    <color name="sage_dark_primary">#A8D2AF</color>
+    <color name="sage_dark_onPrimary">#13381F</color>
+    <color name="sage_dark_primaryContainer">#2B5035</color>
+    <color name="sage_dark_onPrimaryContainer">#C3EECA</color>
+    <color name="sage_dark_secondary">#B9CCB8</color>
+    <color name="sage_dark_onSecondary">#253427</color>
+    <color name="sage_dark_secondaryContainer">#3B4B3C</color>
+    <color name="sage_dark_onSecondaryContainer">#D5E8D4</color>
+    <color name="sage_dark_tertiary">#A1CED9</color>
+    <color name="sage_dark_onTertiary">#00363F</color>
+    <color name="sage_dark_tertiaryContainer">#1F4D56</color>
+    <color name="sage_dark_onTertiaryContainer">#BDEAF5</color>
+    <color name="sage_dark_surface">#101510</color>
+    <color name="sage_dark_onSurface">#E0E4DD</color>
+    <color name="sage_dark_surfaceVariant">#414941</color>
+    <color name="sage_dark_onSurfaceVariant">#C1C9BE</color>
+    <color name="sage_dark_outline">#8B9389</color>
+    <color name="sage_dark_outlineVariant">#414941</color>
+    <color name="sage_dark_surfaceContainerLowest">#0B0F0B</color>
+    <color name="sage_dark_surfaceContainerLow">#181D18</color>
+    <color name="sage_dark_surfaceContainer">#1C211C</color>
+    <color name="sage_dark_surfaceContainerHigh">#272B26</color>
+    <color name="sage_dark_surfaceContainerHighest">#313631</color>
 </resources>

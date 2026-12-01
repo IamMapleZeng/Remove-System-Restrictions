@@ -11,18 +11,26 @@ import android.util.Log
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import java.lang.reflect.Field
-import java.util.concurrent.ConcurrentHashMap
+import java.lang.reflect.Method
 
 /**
  * 集成 NeverSleep 全部功能：
- * 1. 设置（com.android.settings）：解锁 OLED 设备锁屏自动息屏「永不 / Never」选项；
+ * 1. 设置（com.android.settings）：在 KeyguardTimeoutDropDownPreference / KeyguardTimeoutListPreference
+ *    初始化 IS_OLED 时拦截 SystemProperties.get("ro.vendor.display.type" / "ro.display.type")，
+ *    使原生「永不 / Never」自动息屏选项不被 OLED 截断；
  * 2. 系统框架（system / android）：在「永不息屏」状态下无操作超时后自动降至硬件最低亮度防烧屏且不锁屏。
  */
 internal class NeverSleepHooks(
     private val module: XposedModule,
     private val isFeatureEnabled: (Context, String) -> Boolean,
 ) {
-    private val originalIsOledValues = ConcurrentHashMap<Class<*>, Boolean>()
+    private val currentApplicationMethod: Method? by lazy {
+        runCatching {
+            Class.forName("android.app.ActivityThread").getDeclaredMethod("currentApplication").apply {
+                isAccessible = true
+            }
+        }.getOrNull()
+    }
 
     @Volatile
     private var idleDimEnabled: Boolean = false
@@ -40,9 +48,7 @@ internal class NeverSleepHooks(
     private var lastNeverModeActive: Boolean = false
 
     fun installSettings(loader: ClassLoader) {
-        for (className in SETTINGS_TARGET_CLASSES) {
-            hookTimeoutPreference(loader, className)
-        }
+        hookDisplayTypeForKeyguardTimeout()
     }
 
     fun installSystem(loader: ClassLoader) {
@@ -50,49 +56,45 @@ internal class NeverSleepHooks(
         hookDisplayDimMinimumBrightness(loader)
     }
 
-    private fun hookTimeoutPreference(loader: ClassLoader, className: String) {
-        val clazz = runCatching { Class.forName(className, false, loader) }.getOrNull() ?: return
-        val isOledField = runCatching {
-            clazz.getDeclaredField("IS_OLED").apply { isAccessible = true }
-        }.getOrNull() ?: return
-        val getContextMethod = runCatching { clazz.getMethod("getContext") }.getOrNull()
-
+    /**
+     * KeyguardTimeoutDropDownPreference.<clinit>() 通过读取
+     * SystemProperties.get("ro.vendor.display.type") 与 SystemProperties.get("ro.display.type")
+     * 初始化 private static final boolean IS_OLED。
+     * 在此处仅对来自 KeyguardTimeout* 的调用返回空串，即可让 <clinit> 原生将 IS_OLED 初始化为 false，
+     * 避免 Android 17 ART 拒绝反射修改 static final 字段，且不影响设置内其他 OLED 判断。
+     */
+    private fun hookDisplayTypeForKeyguardTimeout() {
         runCatching {
-            val original = isOledField.getBoolean(null)
-            originalIsOledValues.putIfAbsent(clazz, original)
-        }
-
-        val disableMethod = runCatching {
-            clazz.getDeclaredMethod("disableUnusableTimeouts")
-        }.getOrNull() ?: return
-
-        runCatching {
-            module.hook(disableMethod)
+            val sysPropsClass = Class.forName("android.os.SystemProperties")
+            val getMethod = sysPropsClass.getDeclaredMethod("get", String::class.java)
+            module.hook(getMethod)
                 .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                 .intercept { chain ->
-                    val context = runCatching {
-                        getContextMethod?.invoke(chain.thisObject) as? Context
-                    }.getOrNull()
-                    val enabled = context != null && isFeatureEnabled(context, SettingsProvider.KEY_UNLOCK_NEVER_SLEEP)
-                    updateIsOledField(clazz, isOledField, enabled)
+                    val key = chain.getArg(0) as? String
+                    if (key == PROP_VENDOR_DISPLAY_TYPE || key == PROP_DISPLAY_TYPE) {
+                        val fromKeyguardTimeout = Thread.currentThread().stackTrace.any { frame ->
+                            frame.className.contains("KeyguardTimeout")
+                        }
+                        if (fromKeyguardTimeout) {
+                            val context = runCatching {
+                                currentApplicationMethod?.invoke(null) as? Context
+                            }.getOrNull()
+                            val enabled = if (context != null) {
+                                isFeatureEnabled(context, SettingsProvider.KEY_UNLOCK_NEVER_SLEEP)
+                            } else {
+                                SettingsProvider.defaultValueForKey(SettingsProvider.KEY_UNLOCK_NEVER_SLEEP)
+                            }
+                            if (enabled) {
+                                module.log(Log.INFO, TAG, "Unlocked Never sleep option by returning non-oled for $key.")
+                                return@intercept ""
+                            }
+                        }
+                    }
                     chain.proceed()
                 }
-            module.log(Log.INFO, TAG, "Hooked $className.disableUnusableTimeouts() for NeverSleep.")
+            module.log(Log.INFO, TAG, "Hooked SystemProperties.get(String) for NeverSleep.")
         }.onFailure {
-            module.log(Log.WARN, TAG, "Failed to hook $className.disableUnusableTimeouts(): ${it.message}")
-        }
-    }
-
-    private fun updateIsOledField(clazz: Class<*>, field: Field, unlockNever: Boolean) {
-        runCatching {
-            if (unlockNever) {
-                field.setBoolean(null, false)
-            } else {
-                val original = originalIsOledValues[clazz]
-                if (original != null) {
-                    field.setBoolean(null, original)
-                }
-            }
+            module.log(Log.WARN, TAG, "Failed to hook SystemProperties.get for NeverSleep: ${it.message}")
         }
     }
 
@@ -265,9 +267,7 @@ internal class NeverSleepHooks(
         const val MAX_IDLE_DIM_DELAY_MS = 3_600_000L
 
         private const val TAG = "RemoveSystemRestrictions"
-        private val SETTINGS_TARGET_CLASSES = arrayOf(
-            "com.android.settings.KeyguardTimeoutDropDownPreference",
-            "com.android.settings.KeyguardTimeoutListPreference",
-        )
+        private const val PROP_VENDOR_DISPLAY_TYPE = "ro.vendor.display.type"
+        private const val PROP_DISPLAY_TYPE = "ro.display.type"
     }
 }

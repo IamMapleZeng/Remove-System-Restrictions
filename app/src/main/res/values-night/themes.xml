@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.RemoveSystemRestrictions" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+
+        <item name="colorPrimary">@color/sage_dark_primary</item>
+        <item name="colorOnPrimary">@color/sage_dark_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/sage_dark_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/sage_dark_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/sage_dark_secondary</item>
+        <item name="colorOnSecondary">@color/sage_dark_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/sage_dark_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/sage_dark_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/sage_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/sage_dark_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/sage_dark_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/sage_dark_onTertiaryContainer</item>
+        <item name="android:colorBackground">@color/sage_dark_surface</item>
+        <item name="colorSurface">@color/sage_dark_surface</item>
+        <item name="colorOnSurface">@color/sage_dark_onSurface</item>
+        <item name="colorSurfaceVariant">@color/sage_dark_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/sage_dark_onSurfaceVariant</item>
+        <item name="colorOutline">@color/sage_dark_outline</item>
+        <item name="colorOutlineVariant">@color/sage_dark_outlineVariant</item>
+        <item name="colorSurfaceContainerLowest">@color/sage_dark_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerLow">@color/sage_dark_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/sage_dark_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/sage_dark_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/sage_dark_surfaceContainerHighest</item>
+    </style>
+</resources>
