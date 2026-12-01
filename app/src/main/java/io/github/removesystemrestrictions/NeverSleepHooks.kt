@@ -1,0 +1,273 @@
+package io.github.removesystemrestrictions
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Binder
+import android.os.Build
+import android.provider.Settings
+import android.util.Log
+import io.github.libxposed.api.XposedInterface
+import io.github.libxposed.api.XposedModule
+import java.lang.reflect.Field
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * 集成 NeverSleep 全部功能：
+ * 1. 设置（com.android.settings）：解锁 OLED 设备锁屏自动息屏「永不 / Never」选项；
+ * 2. 系统框架（system / android）：在「永不息屏」状态下无操作超时后自动降至硬件最低亮度防烧屏且不锁屏。
+ */
+internal class NeverSleepHooks(
+    private val module: XposedModule,
+    private val isFeatureEnabled: (Context, String) -> Boolean,
+) {
+    private val originalIsOledValues = ConcurrentHashMap<Class<*>, Boolean>()
+
+    @Volatile
+    private var idleDimEnabled: Boolean = false
+
+    @Volatile
+    private var idleDimDelayMs: Long = DEFAULT_IDLE_DIM_DELAY_MS
+
+    @Volatile
+    private var configLoadedFromSystem: Boolean = false
+
+    @Volatile
+    private var receiverRegistered: Boolean = false
+
+    @Volatile
+    private var lastNeverModeActive: Boolean = false
+
+    fun installSettings(loader: ClassLoader) {
+        for (className in SETTINGS_TARGET_CLASSES) {
+            hookTimeoutPreference(loader, className)
+        }
+    }
+
+    fun installSystem(loader: ClassLoader) {
+        hookPowerManagerIdleDim(loader)
+        hookDisplayDimMinimumBrightness(loader)
+    }
+
+    private fun hookTimeoutPreference(loader: ClassLoader, className: String) {
+        val clazz = runCatching { Class.forName(className, false, loader) }.getOrNull() ?: return
+        val isOledField = runCatching {
+            clazz.getDeclaredField("IS_OLED").apply { isAccessible = true }
+        }.getOrNull() ?: return
+        val getContextMethod = runCatching { clazz.getMethod("getContext") }.getOrNull()
+
+        runCatching {
+            val original = isOledField.getBoolean(null)
+            originalIsOledValues.putIfAbsent(clazz, original)
+        }
+
+        val disableMethod = runCatching {
+            clazz.getDeclaredMethod("disableUnusableTimeouts")
+        }.getOrNull() ?: return
+
+        runCatching {
+            module.hook(disableMethod)
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept { chain ->
+                    val context = runCatching {
+                        getContextMethod?.invoke(chain.thisObject) as? Context
+                    }.getOrNull()
+                    val enabled = context != null && isFeatureEnabled(context, SettingsProvider.KEY_UNLOCK_NEVER_SLEEP)
+                    updateIsOledField(clazz, isOledField, enabled)
+                    chain.proceed()
+                }
+            module.log(Log.INFO, TAG, "Hooked $className.disableUnusableTimeouts() for NeverSleep.")
+        }.onFailure {
+            module.log(Log.WARN, TAG, "Failed to hook $className.disableUnusableTimeouts(): ${it.message}")
+        }
+    }
+
+    private fun updateIsOledField(clazz: Class<*>, field: Field, unlockNever: Boolean) {
+        runCatching {
+            if (unlockNever) {
+                field.setBoolean(null, false)
+            } else {
+                val original = originalIsOledValues[clazz]
+                if (original != null) {
+                    field.setBoolean(null, original)
+                }
+            }
+        }
+    }
+
+    private fun hookPowerManagerIdleDim(loader: ClassLoader) {
+        val pmsClass = runCatching {
+            Class.forName("com.android.server.power.PowerManagerService", false, loader)
+        }.getOrNull()
+        if (pmsClass == null) {
+            module.log(Log.WARN, TAG, "PowerManagerService not found for NeverSleep.")
+            return
+        }
+
+        runCatching {
+            val systemReadyMethods = pmsClass.declaredMethods.filter { it.name == "systemReady" }
+            for (method in systemReadyMethods) {
+                module.hook(method)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept { chain ->
+                        val result = chain.proceed()
+                        val instance = chain.thisObject
+                        if (instance != null) {
+                            ensureInitialized(instance)
+                        }
+                        result
+                    }
+            }
+
+            val dimDurationMethod = pmsClass.getDeclaredMethod(
+                "getScreenDimDurationLocked",
+                Long::class.javaPrimitiveType
+            )
+            module.hook(dimDurationMethod)
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept { chain ->
+                    val result = chain.proceed()
+                    if (!configLoadedFromSystem) {
+                        chain.thisObject?.let { ensureInitialized(it) }
+                    }
+
+                    val screenOffTimeout = (chain.getArg(0) as? Long) ?: return@intercept result
+                    val isNever = screenOffTimeout >= Int.MAX_VALUE.toLong()
+                    lastNeverModeActive = isNever
+                    if (!isNever || !idleDimEnabled) {
+                        return@intercept result
+                    }
+
+                    val delayMs = idleDimDelayMs
+                    if (delayMs >= MIN_IDLE_DIM_DELAY_MS && screenOffTimeout > delayMs) {
+                        return@intercept screenOffTimeout - delayMs
+                    }
+                    result
+                }
+            module.log(Log.INFO, TAG, "Hooked PowerManagerService.getScreenDimDurationLocked(long) for NeverSleep.")
+        }.onFailure {
+            module.log(Log.WARN, TAG, "Failed to hook PowerManagerService for NeverSleep.", it)
+        }
+    }
+
+    private fun hookDisplayDimMinimumBrightness(loader: ClassLoader) {
+        val dimModifierClass = runCatching {
+            Class.forName("com.android.server.display.brightness.clamper.DisplayDimModifier", false, loader)
+        }.getOrNull()
+        if (dimModifierClass == null) {
+            module.log(Log.WARN, TAG, "DisplayDimModifier not found for NeverSleep.")
+            return
+        }
+
+        val minBrightnessField = runCatching {
+            dimModifierClass.getDeclaredField("mScreenBrightnessMinimumConfig").apply { isAccessible = true }
+        }.getOrNull()
+
+        runCatching {
+            val methods = dimModifierClass.declaredMethods.filter { it.name == "getBrightnessAdjusted" }
+            for (method in methods) {
+                module.hook(method)
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept { chain ->
+                        val result = chain.proceed()
+                        if (!lastNeverModeActive || !idleDimEnabled || minBrightnessField == null) {
+                            return@intercept result
+                        }
+                        val minBrightness = runCatching {
+                            minBrightnessField.getFloat(chain.thisObject)
+                        }.getOrNull()
+                        if (minBrightness != null && minBrightness > 0f && !minBrightness.isNaN()) {
+                            return@intercept minBrightness
+                        }
+                        result
+                    }
+            }
+            module.log(Log.INFO, TAG, "Hooked DisplayDimModifier.getBrightnessAdjusted() for NeverSleep.")
+        }.onFailure {
+            module.log(Log.WARN, TAG, "Failed to hook DisplayDimModifier for NeverSleep.", it)
+        }
+    }
+
+    @Synchronized
+    private fun ensureInitialized(pmsInstance: Any) {
+        if (configLoadedFromSystem && receiverRegistered) return
+        try {
+            val ctxField = findFieldRecursive(pmsInstance.javaClass, "mContext") ?: return
+            ctxField.isAccessible = true
+            val ctx = ctxField.get(pmsInstance) as? Context ?: return
+
+            if (!configLoadedFromSystem) {
+                val cr = ctx.contentResolver
+                val sysEnabled = Settings.System.getInt(cr, SYS_KEY_IDLE_DIM_ENABLED, -1)
+                if (sysEnabled != -1) {
+                    idleDimEnabled = (sysEnabled == 1)
+                    idleDimDelayMs = Settings.System.getLong(cr, SYS_KEY_IDLE_DIM_DELAY_MS, DEFAULT_IDLE_DIM_DELAY_MS)
+                }
+                configLoadedFromSystem = true
+                module.log(Log.INFO, TAG, "NeverSleep loaded config: idleDimEnabled=$idleDimEnabled, delayMs=$idleDimDelayMs")
+            }
+
+            if (!receiverRegistered) {
+                val filter = IntentFilter(ACTION_UPDATE_CONFIG)
+                val receiver = object : BroadcastReceiver() {
+                    override fun onReceive(context: Context, intent: Intent?) {
+                        if (intent == null || intent.action != ACTION_UPDATE_CONFIG) return
+                        val enabled = intent.getBooleanExtra(SettingsProvider.KEY_IDLE_DIM_ENABLED, false)
+                        val delayMs = intent.getLongExtra(SettingsProvider.KEY_IDLE_DIM_DELAY_MS, DEFAULT_IDLE_DIM_DELAY_MS)
+                            .coerceIn(MIN_IDLE_DIM_DELAY_MS, MAX_IDLE_DIM_DELAY_MS)
+
+                        idleDimEnabled = enabled
+                        idleDimDelayMs = delayMs
+
+                        val token = Binder.clearCallingIdentity()
+                        try {
+                            val cr = context.contentResolver
+                            Settings.System.putInt(cr, SYS_KEY_IDLE_DIM_ENABLED, if (enabled) 1 else 0)
+                            Settings.System.putLong(cr, SYS_KEY_IDLE_DIM_DELAY_MS, delayMs)
+                        } catch (t: Throwable) {
+                            module.log(Log.WARN, TAG, "Failed to persist NeverSleep config to Settings.System", t)
+                        } finally {
+                            Binder.restoreCallingIdentity(token)
+                        }
+                        module.log(Log.INFO, TAG, "NeverSleep config updated: enabled=$enabled, delayMs=$delayMs")
+                    }
+                }
+                if (Build.VERSION.SDK_INT >= 33) {
+                    ctx.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+                } else {
+                    @Suppress("UnspecifiedRegisterReceiverFlag")
+                    ctx.registerReceiver(receiver, filter)
+                }
+                receiverRegistered = true
+                module.log(Log.INFO, TAG, "Registered NeverSleep config receiver in system_server.")
+            }
+        } catch (t: Throwable) {
+            module.log(Log.WARN, TAG, "Failed to initialize NeverSleep in system_server.", t)
+        }
+    }
+
+    private fun findFieldRecursive(startClass: Class<*>, name: String): Field? {
+        var current: Class<*>? = startClass
+        while (current != null) {
+            runCatching { return current.getDeclaredField(name) }
+            current = current.superclass
+        }
+        return null
+    }
+
+    companion object {
+        const val ACTION_UPDATE_CONFIG = "io.github.iammaplezeng.removesystemrestrictions.ACTION_UPDATE_NEVERSLEEP"
+        const val SYS_KEY_IDLE_DIM_ENABLED = "neversleep_idle_dim_enabled"
+        const val SYS_KEY_IDLE_DIM_DELAY_MS = "neversleep_idle_dim_delay_ms"
+        const val DEFAULT_IDLE_DIM_DELAY_MS = 5 * 60_000L // 5 minutes
+        const val MIN_IDLE_DIM_DELAY_MS = 5_000L
+        const val MAX_IDLE_DIM_DELAY_MS = 3_600_000L
+
+        private const val TAG = "RemoveSystemRestrictions"
+        private val SETTINGS_TARGET_CLASSES = arrayOf(
+            "com.android.settings.KeyguardTimeoutDropDownPreference",
+            "com.android.settings.KeyguardTimeoutListPreference",
+        )
+    }
+}

@@ -1,12 +1,23 @@
-# Remove system restrictions
+# Remove System Restrictions
 
 **简体中文** · [English](README.en.md)
 
-小米 15 Ultra（`xuanyuan`）上的 Kotlin LSPosed 模块，提供免 SIM 卡开启 USB 安装与安全调试、跳过安全调试倒计时、免联网验证修改名称，以及 APK 安装验证跳过功能。应用内提供 Material 3 设置界面和中英文切换。
+小米 15 Ultra（`xuanyuan`）上的 Kotlin LSPosed 模块，提供免 SIM 卡开启 USB 安装与安全调试、跳过安全调试倒计时、免联网验证修改名称、APK 安装与系统授权确认跳过，以及隐水印去除功能。应用内提供 Material 3 设置界面和中英文切换。
 
-当前版本 **0.5.1**，内部版本号 **9**。应用包名为 `io.github.iammaplezeng.removesystemrestrictions`。
+当前版本 **0.6.0**，内部版本号 **10**。应用包名为 `io.github.iammaplezeng.removesystemrestrictions`。
 
-[下载最新版本](https://github.com/IamMapleZeng/Remove-system-restrictions/releases/latest) · [反馈问题](https://github.com/IamMapleZeng/Remove-system-restrictions/issues)
+[下载最新版本](https://github.com/IamMapleZeng/Remove-System-Restrictions/releases/latest) · [反馈问题](https://github.com/IamMapleZeng/Remove-System-Restrictions/issues)
+
+## 0.6.0 隐水印去除与永不息屏（Never Sleep）
+
+1. **隐水印去除**（两个独立功能开关，默认关闭，按需开启，受总开关控制）：
+   - **方案一：禁用应用隐水印绘制**（无损）：在 LSPosed 中勾选目标应用后生效。拦截常见水印 View / Drawable / 悬浮窗图层，并在第三方应用中拦截极低透明度（肉眼不可见区间）的 `Canvas` 文字、平铺 `BitmapShader` 及 `Bitmap` 水印绘制。已将 `staticScope` 调整为 `false`，支持在 LSPosed 中自由勾选任意第三方应用。
+   - **方案二：截图后自动去除隐水印**（通用）：需在 LSPosed 中勾选截屏（`com.miui.screenshot`）或系统界面（`com.android.systemui`）。在截图保存（`Bitmap.compress`）阶段自动执行微缩放重采样、JPEG 有损扰动、色阶微截断（近白/近黑背景抹平）、中间色调微弱随机扰动及 EXIF 追踪字段清理。
+2. **永不息屏（Never Sleep 完整集成）**：
+   - **解锁锁屏自动息屏「永不 / Never」选项**（默认开启）：在设置（`com.android.settings`）中解除 OLED 设备的 `IS_OLED` 截断，恢复原生「永不」选项；应用内实时展示当前自动息屏时间并提供一键直达锁屏设置按钮。
+   - **防烧屏定时降至最低亮度（不锁屏）**（默认关闭）：需勾选系统框架（`system`）并重启一次。开启永不息屏后，无操作达设定时长（15 秒 ~ 30 分钟可选）自动降至硬件最低亮度保护 OLED 面板且不锁屏，轻触屏幕即恢复原亮度。
+
+同时将应用名称调整为 **Remove System Restrictions**。
 
 ## 0.5.1 界面调整
 

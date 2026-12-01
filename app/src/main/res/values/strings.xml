@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Remove system restrictions</string>
-    <string name="module_description">移除USB安装与安全调试的SIM卡限制，跳过安全调试倒计时，并支持免联网验证修改设备、热点与蓝牙名称。</string>
+    <string name="app_name">Remove System Restrictions</string>
+    <string name="module_description">移除USB安装与安全调试的SIM卡限制，跳过安全调试倒计时，支持免联网验证修改名称、跳过安装与系统确认限制，并提供隐水印去除功能。</string>
     
     <!-- 语言设置 -->
     <string name="pref_language_title">界面语言 / Language</string>
@@ -44,4 +44,24 @@
     <string name="pref_skip_developer_verification_summary">跳过小米安装器提示及系统开发者验证；需勾选系统框架并重启</string>
     <string name="pref_skip_system_confirmations_title">跳过系统授权警告与倒计时</string>
     <string name="pref_skip_system_confirmations_summary">自动确认特殊权限、无障碍、USB 安全调试、ADB 安装、Root、Fastboot 开关和隐私授权撤销；需勾选安全中心与系统设置并重启</string>
+
+    <string name="category_invisible_watermark">隐水印去除</string>
+    <string name="pref_disable_invisible_watermark_title">方案一：禁用应用隐水印绘制</string>
+    <string name="pref_disable_invisible_watermark_summary">拦截目标应用中的水印图层及极低透明度隐水印绘制（无损画质）；需在 LSPosed 中额外勾选目标应用</string>
+    <string name="pref_sanitize_screenshot_watermark_title">方案二：截图后自动去除隐水印</string>
+    <string name="pref_sanitize_screenshot_watermark_summary">在截屏保存时自动执行微缩放、重编码、色阶微调、微弱噪点及 EXIF 清理以破坏隐水印（略有画质损耗）；需勾选截屏服务或系统界面</string>
+
+    <string name="category_never_sleep">永不息屏（Never Sleep）</string>
+    <string name="never_sleep_current_timeout_label">当前自动息屏时间</string>
+    <string name="never_sleep_open_settings">锁屏设置</string>
+    <string name="never_sleep_timeout_never">永不息屏 (常亮)</string>
+    <string name="never_sleep_timeout_minute_single">%d 分钟</string>
+    <string name="never_sleep_timeout_minutes">%d 分钟</string>
+    <string name="never_sleep_timeout_seconds">%d 秒</string>
+    <string name="pref_unlock_never_sleep_title">解锁锁屏自动息屏「永不」选项</string>
+    <string name="pref_unlock_never_sleep_summary">为 OLED 设备恢复设置 → 锁屏 → 自动息屏中的原生「永不 / Never」选项；需勾选系统设置</string>
+    <string name="pref_idle_dim_title">防烧屏定时降至最低亮度（不锁屏）</string>
+    <string name="pref_idle_dim_summary">开启永不息屏后，无操作达设定时间自动降至硬件最低亮度且不锁屏，轻触即恢复；需勾选系统框架并重启</string>
+    <string name="pref_idle_dim_delay_label">无操作等待时间</string>
+    <string name="pref_idle_dim_delay_title">选择无操作等待时间</string>
 </resources>

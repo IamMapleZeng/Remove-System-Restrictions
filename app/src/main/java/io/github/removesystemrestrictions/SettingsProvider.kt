@@ -31,8 +31,26 @@ class SettingsProvider : ContentProvider() {
         const val KEY_BYPASS_BLUETOOTH_NAME = "bypass_bluetooth_name"
         const val KEY_BYPASS_DEVICE_NAME = "bypass_device_name"
 
+        // 隐水印去除
+        const val KEY_DISABLE_INVISIBLE_WATERMARK = "disable_invisible_watermark"
+        const val KEY_SANITIZE_SCREENSHOT_WATERMARK = "sanitize_screenshot_watermark"
+
+        // 永不息屏 (NeverSleep)
+        const val KEY_UNLOCK_NEVER_SLEEP = "unlock_never_sleep"
+        const val KEY_IDLE_DIM_ENABLED = "idle_dim_enabled"
+        const val KEY_IDLE_DIM_DELAY_MS = "idle_dim_delay_ms"
+
         const val COLUMN_KEY = "key"
         const val COLUMN_VALUE = "value"
+
+        fun defaultValueForKey(key: String): Boolean {
+            return when (key) {
+                KEY_DISABLE_INVISIBLE_WATERMARK,
+                KEY_SANITIZE_SCREENSHOT_WATERMARK,
+                KEY_IDLE_DIM_ENABLED -> false
+                else -> true
+            }
+        }
     }
 
     private fun getPrefs(): SharedPreferences? {
@@ -53,7 +71,7 @@ class SettingsProvider : ContentProvider() {
 
         val key = uri.lastPathSegment
         if (key != null && key != "settings") {
-            val value = prefs.getBoolean(key, true)
+            val value = prefs.getBoolean(key, defaultValueForKey(key))
             cursor.addRow(arrayOf(key, if (value) 1 else 0))
         } else {
             for ((k, v) in prefs.all) {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Remove system restrictions</string>
-    <string name="module_description">Removes SIM requirements for USB installation &amp; security debugging, skips countdowns, and bypasses online compliance checks for device, hotspot, and Bluetooth names.</string>
+    <string name="app_name">Remove System Restrictions</string>
+    <string name="module_description">Removes SIM requirements for USB installation &amp; security debugging, skips countdowns and confirmation prompts, bypasses online name checks, and removes invisible watermarks.</string>
     
     <!-- Language Settings -->
     <string name="pref_language_title">Display Language</string>
@@ -43,4 +43,24 @@
     <string name="pref_skip_developer_verification_summary">Skip Xiaomi installer prompts and system developer verification; select System Framework and restart</string>
     <string name="pref_skip_system_confirmations_title">Skip system permission warnings and countdowns</string>
     <string name="pref_skip_system_confirmations_summary">Automatically confirm special permissions, accessibility, USB security, ADB installation, root, Fastboot option and privacy revocation. Enable Security Center and Settings scopes, then restart.</string>
+
+    <string name="category_invisible_watermark">Invisible Watermark Removal</string>
+    <string name="pref_disable_invisible_watermark_title">Mode A: Disable app watermark rendering</string>
+    <string name="pref_disable_invisible_watermark_summary">Blocks watermark views and ultra-low-opacity canvas draws in target apps (lossless). Select target apps in LSPosed.</string>
+    <string name="pref_sanitize_screenshot_watermark_title">Mode B: Auto-sanitize screenshots</string>
+    <string name="pref_sanitize_screenshot_watermark_summary">Automatically applies micro-resampling, JPEG re-encoding, level clamping, subtle noise, and EXIF stripping on screenshot save (slight quality trade-off). Enable Screenshot or SystemUI scope.</string>
+
+    <string name="category_never_sleep">Never Sleep</string>
+    <string name="never_sleep_current_timeout_label">Current Screen Timeout</string>
+    <string name="never_sleep_open_settings">Lock Screen</string>
+    <string name="never_sleep_timeout_never">Never (Always On)</string>
+    <string name="never_sleep_timeout_minute_single">%d minute</string>
+    <string name="never_sleep_timeout_minutes">%d minutes</string>
+    <string name="never_sleep_timeout_seconds">%d seconds</string>
+    <string name="pref_unlock_never_sleep_title">Unlock \"Never\" Screen Timeout</string>
+    <string name="pref_unlock_never_sleep_summary">Restores the native \"Never\" option in Lock screen → Sleep on OLED devices. Enable Settings scope.</string>
+    <string name="pref_idle_dim_title">Anti-Burn-in Idle Dim (No Lock)</string>
+    <string name="pref_idle_dim_summary">When set to Never, lowers brightness to hardware minimum after inactivity without locking; touch to restore. Enable System Framework and reboot.</string>
+    <string name="pref_idle_dim_delay_label">Idle Delay</string>
+    <string name="pref_idle_dim_delay_title">Select Idle Delay</string>
 </resources>

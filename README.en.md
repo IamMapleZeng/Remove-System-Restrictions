@@ -1,4 +1,15 @@
-# Remove system restrictions
+# Remove System Restrictions
+
+## 0.6.0 invisible watermark removal & Never Sleep
+
+1. **Invisible Watermark Removal** (two independent switches, disabled by default, controlled by the master switch):
+   - **Mode A: Disable app watermark rendering** (lossless): Blocks watermark views/drawables/overlays and ultra-low-opacity `Canvas` text, tiled `BitmapShader`, and `Bitmap` watermark draws in target apps. `staticScope` is now `false` so you can select any third-party app in LSPosed.
+   - **Mode B: Auto-sanitize screenshots** (universal): Hooks screenshot saving (`Bitmap.compress`) and `ExifInterface.saveAttributes()` in `com.miui.screenshot` / `com.android.systemui` to apply micro-resampling, intermediate JPEG re-encoding, near-white/near-black clamping, subtle mid-tone jitter, and EXIF metadata stripping.
+2. **Never Sleep (full integration)**:
+   - **Unlock "Never" screen timeout** (enabled by default): Clears `IS_OLED` in `com.android.settings` to restore the native "Never" sleep timeout on OLED devices, with live current-timeout display and a shortcut to Lock Screen settings.
+   - **Anti-Burn-in Idle Dim (No Lock)** (disabled by default): Hooks `PowerManagerService` and `DisplayDimModifier` in `system` to dim to hardware minimum brightness after a configurable idle delay (15s–30m) without locking; touch to restore.
+
+Updated app display name to **Remove System Restrictions**.
 
 ## 0.5.1 interface update
 
@@ -16,9 +27,9 @@ This covers specific firmware entry points, rather than arbitrary dialogs. Facto
 
 A Kotlin LSPosed module for the Xiaomi 15 Ultra (`xuanyuan`). It supports enabling USB installation and security debugging without a SIM card, skipping security-debugging countdowns, bypassing online name checks, and skipping APK installation verification. The Material 3 settings app supports English and Simplified Chinese.
 
-Current version **0.5.1**, version code **9**. Application ID is `io.github.iammaplezeng.removesystemrestrictions`.
+Current version **0.6.0**, version code **10**. Application ID is `io.github.iammaplezeng.removesystemrestrictions`.
 
-[Download the latest release](https://github.com/IamMapleZeng/Remove-system-restrictions/releases/latest) · [Report an issue](https://github.com/IamMapleZeng/Remove-system-restrictions/issues)
+[Download the latest release](https://github.com/IamMapleZeng/Remove-System-Restrictions/releases/latest) · [Report an issue](https://github.com/IamMapleZeng/Remove-System-Restrictions/issues)
 
 ## Supported environment
 

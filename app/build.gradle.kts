@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.iammaplezeng.removesystemrestrictions"
         minSdk = 29
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.5.1"
+        versionCode = 10
+        versionName = "0.6.0"
     }
 
     compileOptions {

@@ -1,12 +1,18 @@
 package io.github.removesystemrestrictions
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.os.Bundle
+import android.provider.Settings
+import android.view.View
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import java.util.Locale
@@ -14,6 +20,11 @@ import java.util.Locale
 class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var textCurrentTimeout: TextView
+    private lateinit var textIdleDimDelayValue: TextView
+    private lateinit var rowIdleDimDelay: View
+    private lateinit var switchMaster: MaterialSwitch
+    private lateinit var switchIdleDim: MaterialSwitch
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         contentResolver.notifyChange(SettingsProvider.CONTENT_URI, null)
     }
@@ -22,6 +33,17 @@ class MainActivity : AppCompatActivity() {
         const val LANG_SYSTEM = "system"
         const val LANG_ZH = "zh"
         const val LANG_EN = "en"
+
+        private val IDLE_DIM_DELAY_VALUES_MS = longArrayOf(
+            15_000L,
+            30_000L,
+            60_000L,
+            2 * 60_000L,
+            5 * 60_000L,
+            10 * 60_000L,
+            15 * 60_000L,
+            30 * 60_000L
+        )
 
         fun applyLocale(context: Context): Context {
             val prefs = context.getSharedPreferences(SettingsProvider.PREF_NAME, Context.MODE_PRIVATE)
@@ -60,7 +82,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         // 功能开关
-        val switchMaster = findViewById<MaterialSwitch>(R.id.switch_master)
+        switchMaster = findViewById(R.id.switch_master)
         val switchBypassSim = findViewById<MaterialSwitch>(R.id.switch_bypass_sim)
         val systemConfirmations = findViewById<MaterialSwitch>(R.id.switch_skip_system_confirmations)
         val switchSkipCountdown = findViewById<MaterialSwitch>(R.id.switch_skip_countdown)
@@ -70,6 +92,19 @@ class MainActivity : AppCompatActivity() {
 
         val skipInstallAuth = findViewById<MaterialSwitch>(R.id.switch_skip_install_auth)
         val skipDeveloperVerification = findViewById<MaterialSwitch>(R.id.switch_skip_developer_verification)
+        val disableInvisibleWatermark = findViewById<MaterialSwitch>(R.id.switch_disable_invisible_watermark)
+        val sanitizeScreenshotWatermark = findViewById<MaterialSwitch>(R.id.switch_sanitize_screenshot_watermark)
+        val switchUnlockNeverSleep = findViewById<MaterialSwitch>(R.id.switch_unlock_never_sleep)
+        switchIdleDim = findViewById(R.id.switch_idle_dim)
+        textCurrentTimeout = findViewById(R.id.text_current_timeout)
+        textIdleDimDelayValue = findViewById(R.id.text_idle_dim_delay_value)
+        rowIdleDimDelay = findViewById(R.id.row_idle_dim_delay)
+        findViewById<MaterialButton>(R.id.btn_open_lock_screen_settings).setOnClickListener {
+            openLockScreenSettings()
+        }
+        rowIdleDimDelay.setOnClickListener {
+            showIdleDelayDialog()
+        }
 
         systemConfirmations.isChecked = prefs.getBoolean(SettingsProvider.KEY_SKIP_SYSTEM_CONFIRMATIONS, true)
         systemConfirmations.setOnCheckedChangeListener { _, checked ->
@@ -84,10 +119,14 @@ class MainActivity : AppCompatActivity() {
             switchSkipCountdown,
             switchBypassHotspot,
             switchBypassBt,
-            switchBypassDevice
+            switchBypassDevice,
+            disableInvisibleWatermark,
+            sanitizeScreenshotWatermark,
+            switchUnlockNeverSleep,
+            switchIdleDim
         )
 
-        // 默认都是开启 (true)
+        // 原有选项默认开启，隐水印去除与防烧屏降亮度默认关闭（按需开启）
         val isMasterOn = prefs.getBoolean(SettingsProvider.KEY_MASTER_ENABLED, true)
         switchMaster.isChecked = isMasterOn
         switchBypassSim.isChecked = prefs.getBoolean(SettingsProvider.KEY_BYPASS_SIM, true)
@@ -98,17 +137,50 @@ class MainActivity : AppCompatActivity() {
 
         skipInstallAuth.isChecked = prefs.getBoolean(SettingsProvider.KEY_SKIP_INSTALL_AUTH, true)
         skipDeveloperVerification.isChecked = prefs.getBoolean(SettingsProvider.KEY_SKIP_DEVELOPER_VERIFICATION, true)
+        disableInvisibleWatermark.isChecked = prefs.getBoolean(
+            SettingsProvider.KEY_DISABLE_INVISIBLE_WATERMARK,
+            SettingsProvider.defaultValueForKey(SettingsProvider.KEY_DISABLE_INVISIBLE_WATERMARK)
+        )
+        sanitizeScreenshotWatermark.isChecked = prefs.getBoolean(
+            SettingsProvider.KEY_SANITIZE_SCREENSHOT_WATERMARK,
+            SettingsProvider.defaultValueForKey(SettingsProvider.KEY_SANITIZE_SCREENSHOT_WATERMARK)
+        )
+        switchUnlockNeverSleep.isChecked = prefs.getBoolean(
+            SettingsProvider.KEY_UNLOCK_NEVER_SLEEP,
+            SettingsProvider.defaultValueForKey(SettingsProvider.KEY_UNLOCK_NEVER_SLEEP)
+        )
+        val idleDimOn = readIdleDimEnabled()
+        switchIdleDim.isChecked = idleDimOn
+        textIdleDimDelayValue.text = "${formatDuration(readIdleDimDelay())}  ›"
+
         skipInstallAuth.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(SettingsProvider.KEY_SKIP_INSTALL_AUTH, checked).apply()
         }
         skipDeveloperVerification.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(SettingsProvider.KEY_SKIP_DEVELOPER_VERIFICATION, checked).apply()
         }
+        disableInvisibleWatermark.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_DISABLE_INVISIBLE_WATERMARK, checked).apply()
+        }
+        sanitizeScreenshotWatermark.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_SANITIZE_SCREENSHOT_WATERMARK, checked).apply()
+        }
+        switchUnlockNeverSleep.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_UNLOCK_NEVER_SLEEP, checked).apply()
+        }
+        switchIdleDim.setOnCheckedChangeListener { _, checked ->
+            prefs.edit().putBoolean(SettingsProvider.KEY_IDLE_DIM_ENABLED, checked).apply()
+            updateIdleDimDelayRow(switchMaster.isChecked && checked)
+            broadcastNeverSleepConfig(switchMaster.isChecked && checked, readIdleDimDelay())
+        }
         updateSubSwitches(isMasterOn, subSwitches)
+        updateIdleDimDelayRow(isMasterOn && idleDimOn)
 
         switchMaster.setOnCheckedChangeListener { _, isChecked ->
             prefs.edit().putBoolean(SettingsProvider.KEY_MASTER_ENABLED, isChecked).apply()
             updateSubSwitches(isChecked, subSwitches)
+            updateIdleDimDelayRow(isChecked && switchIdleDim.isChecked)
+            broadcastNeverSleepConfig(isChecked && switchIdleDim.isChecked, readIdleDimDelay())
             Toast.makeText(this, if (isChecked) R.string.tip_enabled else R.string.tip_disabled, Toast.LENGTH_SHORT).show()
         }
 
@@ -133,9 +205,107 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        updateTimeoutDisplay()
+        val masterOn = prefs.getBoolean(SettingsProvider.KEY_MASTER_ENABLED, true)
+        broadcastNeverSleepConfig(masterOn && readIdleDimEnabled(), readIdleDimDelay())
+    }
+
     override fun onDestroy() {
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
         super.onDestroy()
+    }
+
+    private fun readIdleDimEnabled(): Boolean {
+        val sys = Settings.System.getInt(contentResolver, NeverSleepHooks.SYS_KEY_IDLE_DIM_ENABLED, -1)
+        if (sys != -1) {
+            return sys == 1
+        }
+        return prefs.getBoolean(
+            SettingsProvider.KEY_IDLE_DIM_ENABLED,
+            SettingsProvider.defaultValueForKey(SettingsProvider.KEY_IDLE_DIM_ENABLED)
+        )
+    }
+
+    private fun readIdleDimDelay(): Long {
+        val sys = Settings.System.getLong(contentResolver, NeverSleepHooks.SYS_KEY_IDLE_DIM_DELAY_MS, -1L)
+        if (sys > 0L) {
+            return sys
+        }
+        return prefs.getLong(SettingsProvider.KEY_IDLE_DIM_DELAY_MS, NeverSleepHooks.DEFAULT_IDLE_DIM_DELAY_MS)
+    }
+
+    private fun broadcastNeverSleepConfig(enabled: Boolean, delayMs: Long) {
+        val intent = Intent(NeverSleepHooks.ACTION_UPDATE_CONFIG).apply {
+            putExtra(SettingsProvider.KEY_IDLE_DIM_ENABLED, enabled)
+            putExtra(SettingsProvider.KEY_IDLE_DIM_DELAY_MS, delayMs)
+            addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+        }
+        sendBroadcast(intent)
+    }
+
+    private fun updateIdleDimDelayRow(enabled: Boolean) {
+        rowIdleDimDelay.isEnabled = enabled
+        rowIdleDimDelay.isClickable = enabled
+        rowIdleDimDelay.alpha = if (enabled) 1.0f else 0.4f
+    }
+
+    private fun updateTimeoutDisplay() {
+        val ms = Settings.System.getLong(contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, 30_000L)
+        if (ms >= Int.MAX_VALUE.toLong()) {
+            textCurrentTimeout.setText(R.string.never_sleep_timeout_never)
+        } else {
+            textCurrentTimeout.text = formatDuration(ms)
+        }
+    }
+
+    private fun formatDuration(ms: Long): String {
+        return if (ms >= 60_000L) {
+            val mins = ms / 60_000L
+            getString(if (mins == 1L) R.string.never_sleep_timeout_minute_single else R.string.never_sleep_timeout_minutes, mins)
+        } else {
+            val secs = ms / 1000L
+            getString(R.string.never_sleep_timeout_seconds, secs)
+        }
+    }
+
+    private fun showIdleDelayDialog() {
+        val current = readIdleDimDelay()
+        val labels = IDLE_DIM_DELAY_VALUES_MS.map { formatDuration(it) }.toTypedArray()
+        val checked = IDLE_DIM_DELAY_VALUES_MS.indexOf(current).let { if (it >= 0) it else 4 }
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.pref_idle_dim_delay_title)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                val selected = IDLE_DIM_DELAY_VALUES_MS[which]
+                prefs.edit().putLong(SettingsProvider.KEY_IDLE_DIM_DELAY_MS, selected).apply()
+                textIdleDimDelayValue.text = "${formatDuration(selected)}  ›"
+                broadcastNeverSleepConfig(switchMaster.isChecked && switchIdleDim.isChecked, selected)
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun openLockScreenSettings() {
+        val intents = arrayOf(
+            Intent().setComponent(
+                ComponentName(
+                    "com.android.settings",
+                    "com.android.settings.Settings\$LockScreenSettingsActivity"
+                )
+            ),
+            Intent(Settings.ACTION_DISPLAY_SETTINGS),
+            Intent(Settings.ACTION_SETTINGS)
+        )
+        for (intent in intents) {
+            try {
+                startActivity(intent)
+                return
+            } catch (_: Throwable) {
+            }
+        }
     }
 
     private fun showLanguageDialog() {

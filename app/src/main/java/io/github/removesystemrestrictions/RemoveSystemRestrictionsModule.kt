@@ -24,9 +24,14 @@ class RemoveSystemRestrictionsModule : XposedModule() {
     private var isSettingsProcess = false
     private var isInstallerProcess = false
     private var isPermissionManagerProcess = false
+    private var isScreenshotProcess = false
+    private var isSystemUiProcess = false
     private val nameComplianceHooks by lazy { NameComplianceHooks(this, ::isFeatureEnabled) }
     private val systemConfirmationHooks by lazy { SystemConfirmationHooks(this, ::isFeatureEnabled) }
     private val installationHooks by lazy { InstallationHooks(this, ::isFeatureEnabled) }
+    private val invisibleWatermarkDisableHooks by lazy { InvisibleWatermarkDisableHooks(this, ::isFeatureEnabled) }
+    private val screenshotSanitizerHooks by lazy { ScreenshotSanitizerHooks(this, ::isFeatureEnabled) }
+    private val neverSleepHooks by lazy { NeverSleepHooks(this, ::isFeatureEnabled) }
 
     override fun onModuleLoaded(param: XposedModuleInterface.ModuleLoadedParam) {
         if (!param.isSystemServer) {
@@ -35,6 +40,8 @@ class RemoveSystemRestrictionsModule : XposedModule() {
                 SETTINGS -> isSettingsProcess = true
                 InstallationHooks.INSTALLER -> isInstallerProcess = true
                 NameComplianceHooks.PACKAGE -> isPermissionManagerProcess = true
+                ScreenshotSanitizerHooks.MIUI_SCREENSHOT -> isScreenshotProcess = true
+                ScreenshotSanitizerHooks.SYSTEM_UI -> isSystemUiProcess = true
             }
         }
     }
@@ -62,10 +69,25 @@ class RemoveSystemRestrictionsModule : XposedModule() {
             } catch (error: LinkageError) {
                 log(Log.WARN, TAG, "Installation UI hook unavailable.", error)
             }
+        } else if (isScreenshotProcess && param.isFirstPackage && param.packageName == ScreenshotSanitizerHooks.MIUI_SCREENSHOT) {
+            screenshotSanitizerHooks.install(param.packageName)
+        } else if (isSystemUiProcess && param.isFirstPackage && param.packageName == ScreenshotSanitizerHooks.SYSTEM_UI) {
+            screenshotSanitizerHooks.install(param.packageName)
+            invisibleWatermarkDisableHooks.install(param.packageName, includeCanvasHeuristics = false)
+        } else if (param.isFirstPackage && param.packageName !in WATERMARK_HOOK_EXCLUDED_PACKAGES) {
+            invisibleWatermarkDisableHooks.install(param.packageName, includeCanvasHeuristics = true)
         }
     }
 
     override fun onSystemServerStarting(param: XposedModuleInterface.SystemServerStartingParam) {
+        try {
+            neverSleepHooks.installSystem(param.classLoader)
+        } catch (error: Exception) {
+            log(Log.WARN, TAG, "NeverSleep system hook unavailable.", error)
+        } catch (error: LinkageError) {
+            log(Log.WARN, TAG, "NeverSleep system hook unavailable.", error)
+        }
+
         if (Build.DEVICE != DEVICE || Build.VERSION.INCREMENTAL != BUILD || Build.VERSION.SDK_INT != SDK) return
         try {
             installationHooks.installSystem(param.classLoader)
@@ -88,9 +110,9 @@ class RemoveSystemRestrictionsModule : XposedModule() {
                     }
                 }
             }
-            true // 默认开启
+            SettingsProvider.defaultValueForKey(key)
         } catch (t: Throwable) {
-            true // 异常时默认开启
+            SettingsProvider.defaultValueForKey(key)
         }
     }
 
@@ -246,6 +268,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
         hookDeviceNameVerification(loader)
         hookHotspotNameVerification(loader)
         hookBluetoothNameVerification(loader)
+        neverSleepHooks.installSettings(loader)
         systemConfirmationHooks.installSettings(loader, param.applicationInfo.sourceDir)
     }
 
@@ -365,5 +388,16 @@ class RemoveSystemRestrictionsModule : XposedModule() {
         const val VERIFY_ACTION = "com.miui.securitycenter.action.ADB_INSTALL_VERIFY"
         const val COUNTDOWN_TICK = 100
         const val SIM_DENIAL = "Insert your SIM card"
+        const val MODULE_PACKAGE = "io.github.iammaplezeng.removesystemrestrictions"
+        val WATERMARK_HOOK_EXCLUDED_PACKAGES = setOf(
+            MODULE_PACKAGE,
+            SECURITY_CENTER,
+            SETTINGS,
+            InstallationHooks.INSTALLER,
+            NameComplianceHooks.PACKAGE,
+            ScreenshotSanitizerHooks.MIUI_SCREENSHOT,
+            ScreenshotSanitizerHooks.SYSTEM_UI,
+            "android",
+        )
     }
 }
