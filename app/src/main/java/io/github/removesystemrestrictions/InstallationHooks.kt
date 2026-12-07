@@ -20,7 +20,7 @@ internal class InstallationHooks(
     private val enabled: (Context, String) -> Boolean,
 ) {
     fun installClient(loader: ClassLoader, apkPath: String) {
-        if (!matchesDex(apkPath, "classes.dex", INSTALLER_DEX)) {
+        if (!matchesAnyDex(apkPath, "classes.dex", SUPPORTED_INSTALLER_DEX)) {
             module.log(Log.WARN, TAG, "Unsupported installer DEX. Installation hooks skipped.")
             return
         }
@@ -172,6 +172,10 @@ internal class InstallationHooks(
     }
 
     private fun matchesDex(path: String, entry: String, expected: String): Boolean {
+        return matchesAnyDex(path, entry, setOf(expected))
+    }
+
+    private fun matchesAnyDex(path: String, entry: String, expected: Set<String>): Boolean {
         val digest = MessageDigest.getInstance("SHA-256")
         ZipFile(path).use { zip ->
             val dex = zip.getEntry(entry) ?: return false
@@ -184,14 +188,19 @@ internal class InstallationHooks(
                 }
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) } == expected
+        return digest.digest().joinToString("") { "%02x".format(it) } in expected
     }
 
     companion object {
         const val INSTALLER = "com.miui.packageinstaller"
         private const val TAG = "RemoveSystemRestrictions"
         private const val INSTALL_APEX = 0x20000
-        private const val INSTALLER_DEX = "c66fe06aee2dfa5e2da665bf7390b8160c56789a1533c0ed637dc6f7bb42e4d7"
+        private val SUPPORTED_INSTALLER_DEX = setOf(
+            // 5.5.8.1.0-20261106
+            "c66fe06aee2dfa5e2da665bf7390b8160c56789a1533c0ed637dc6f7bb42e4d7",
+            // 5.5.9.0.0-20261119
+            "0faad24c39f384f03c62a08cb875099a6c9683da71cac429731c1b264dec1305",
+        )
         private const val SERVICES_DEX = "5d618b3e919c8c3e723a4c76414be5f6c3c0d3de938e2828fe4fb6eeb8e1b06c"
     }
 }
