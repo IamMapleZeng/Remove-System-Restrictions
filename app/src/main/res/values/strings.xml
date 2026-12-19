@@ -52,7 +52,7 @@
     <string name="pref_sanitize_screenshot_watermark_title">方案二：截图后自动去除隐水印</string>
     <string name="pref_sanitize_screenshot_watermark_summary">在截屏保存时自动执行微缩放、重编码、色阶微调、微弱噪点及 EXIF 清理以破坏隐水印（略有画质损耗）；需勾选截屏服务或系统界面</string>
 
-    <string name="category_never_sleep">永不息屏（Never Sleep）</string>
+    <string name="category_never_sleep">永不息屏</string>
     <string name="never_sleep_current_timeout_label">当前自动息屏时间</string>
     <string name="never_sleep_open_settings">锁屏设置</string>
     <string name="never_sleep_timeout_never">永不息屏 (常亮)</string>
