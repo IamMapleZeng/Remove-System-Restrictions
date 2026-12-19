@@ -134,4 +134,13 @@
     <string name="pref_bypass_thermal_fps_limit_summary">Blocks dynamic sub-120Hz FPS throttling from PowerKeeper. Enable PowerKeeper scope.</string>
     <string name="pref_bypass_risk_app_block_title">Bypass Security Center Risk-App Blocking</string>
     <string name="pref_bypass_risk_app_block_summary">Prevents Security Center from flagging or cutting network access for sideloaded apps. Enable Security Center scope.</string>
+
+    <!-- Batch 3: Launcher & Themes -->
+    <string name="category_launcher_theme">Launcher &amp; Themes</string>
+    <string name="pref_unlock_third_party_launcher_title">Unlock Third-Party Default Launcher</string>
+    <string name="pref_unlock_third_party_launcher_summary">Allows selecting third-party launchers as default desktop in Settings. Enable Settings scope.</string>
+    <string name="pref_unlock_theme_import_title">Bypass Theme Local Import &amp; DRM Checks</string>
+    <string name="pref_unlock_theme_import_summary">Bypasses ThemeManager DRM and resource authorization checks. Enable Themes scope.</string>
+    <string name="status_comp_theme_manager">Themes (ThemeManager)</string>
+    <string name="status_comp_theme_manager_desc">Local theme import &amp; DRM authorization bypass</string>
 </resources>

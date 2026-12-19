@@ -61,6 +61,10 @@ class SettingsProvider : ContentProvider() {
         const val KEY_BYPASS_THERMAL_FPS_LIMIT = "bypass_thermal_fps_limit"
         const val KEY_BYPASS_RISK_APP_BLOCK = "bypass_risk_app_block"
 
+        // 第三方桌面与主题商店限制解除
+        const val KEY_UNLOCK_THIRD_PARTY_LAUNCHER = "unlock_third_party_launcher"
+        const val KEY_UNLOCK_THEME_IMPORT = "unlock_theme_import"
+
         const val COLUMN_KEY = "key"
         const val COLUMN_VALUE = "value"
 

@@ -127,6 +127,8 @@ class MainActivity : AppCompatActivity() {
         val switchUnlockHighRefreshRate = findViewById<MaterialSwitch>(R.id.switch_unlock_high_refresh_rate)
         val switchBypassThermalFpsLimit = findViewById<MaterialSwitch>(R.id.switch_bypass_thermal_fps_limit)
         val switchBypassRiskAppBlock = findViewById<MaterialSwitch>(R.id.switch_bypass_risk_app_block)
+        val switchUnlockThirdPartyLauncher = findViewById<MaterialSwitch>(R.id.switch_unlock_third_party_launcher)
+        val switchUnlockThemeImport = findViewById<MaterialSwitch>(R.id.switch_unlock_theme_import)
         textCurrentTimeout = findViewById(R.id.text_current_timeout)
         textIdleDimDelayValue = findViewById(R.id.text_idle_dim_delay_value)
         textFirmwareStatus = findViewById(R.id.text_firmware_status)
@@ -152,6 +154,7 @@ class MainActivity : AppCompatActivity() {
         setupCollapsibleSection(R.id.header_notifications_systemui, R.id.content_notifications_systemui, R.id.arrow_notifications_systemui)
         setupCollapsibleSection(R.id.header_invisible_watermark, R.id.content_invisible_watermark, R.id.arrow_invisible_watermark)
         setupCollapsibleSection(R.id.header_never_sleep, R.id.content_never_sleep, R.id.arrow_never_sleep)
+        setupCollapsibleSection(R.id.header_launcher_theme, R.id.content_launcher_theme, R.id.arrow_launcher_theme)
 
         systemConfirmations.isChecked = prefs.getBoolean(SettingsProvider.KEY_SKIP_SYSTEM_CONFIRMATIONS, true)
         systemConfirmations.setOnCheckedChangeListener { _, checked ->
@@ -183,7 +186,9 @@ class MainActivity : AppCompatActivity() {
             switchUnlockSystemAppControls,
             switchUnlockHighRefreshRate,
             switchBypassThermalFpsLimit,
-            switchBypassRiskAppBlock
+            switchBypassRiskAppBlock,
+            switchUnlockThirdPartyLauncher,
+            switchUnlockThemeImport
         )
 
         // 原有选项默认开启，隐水印去除与防烧屏降亮度默认关闭（按需开启）
@@ -261,6 +266,8 @@ class MainActivity : AppCompatActivity() {
         bindSimplePref(switchUnlockHighRefreshRate, SettingsProvider.KEY_UNLOCK_HIGH_REFRESH_RATE)
         bindSimplePref(switchBypassThermalFpsLimit, SettingsProvider.KEY_BYPASS_THERMAL_FPS_LIMIT)
         bindSimplePref(switchBypassRiskAppBlock, SettingsProvider.KEY_BYPASS_RISK_APP_BLOCK)
+        bindSimplePref(switchUnlockThirdPartyLauncher, SettingsProvider.KEY_UNLOCK_THIRD_PARTY_LAUNCHER)
+        bindSimplePref(switchUnlockThemeImport, SettingsProvider.KEY_UNLOCK_THEME_IMPORT)
 
         skipInstallAuth.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(SettingsProvider.KEY_SKIP_INSTALL_AUTH, checked).apply()
@@ -628,7 +635,25 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // 10. 截屏与隐水印去除
+        // 10. 主题壁纸（ThemeManager）
+        run {
+            val (tmVer, _) = getPkgInfo(ThemeAndLauncherHooks.THEME_MANAGER)
+            val switchOn = isPrefOn(SettingsProvider.KEY_UNLOCK_THEME_IMPORT)
+            val (rText, rTone) = resolveRuntimeBadge(switchOn, true, runtimeState(ModuleStatus.COMP_THEME_MANAGER))
+            items.add(
+                StatusItem(
+                    title = getString(R.string.status_comp_theme_manager),
+                    versionText = tmVer,
+                    description = getString(R.string.status_comp_theme_manager_desc),
+                    versionBadge = getString(R.string.status_version_universal),
+                    versionTone = BadgeTone.GREEN,
+                    runtimeBadge = rText,
+                    runtimeTone = rTone,
+                )
+            )
+        }
+
+        // 11. 截屏与隐水印去除
         run {
             val (ssVer, _) = getPkgInfo(ScreenshotSanitizerHooks.MIUI_SCREENSHOT)
             val sanitizeOn = isPrefOn(SettingsProvider.KEY_SANITIZE_SCREENSHOT_WATERMARK)

@@ -135,4 +135,13 @@
     <string name="pref_bypass_thermal_fps_limit_summary">拦截电量与性能的动态低帧率下发，减少轻度发热或低电量时强制降帧；需勾选电量与性能</string>
     <string name="pref_bypass_risk_app_block_title">解除安全中心高危/风险应用拦截</string>
     <string name="pref_bypass_risk_app_block_summary">解除安全中心对开源/侧载应用的风险标记、阻断与自动断网限制；需勾选安全中心</string>
+
+    <!-- 第 3 批：第三方桌面与主题 -->
+    <string name="category_launcher_theme">桌面与主题</string>
+    <string name="pref_unlock_third_party_launcher_title">解除第三方默认桌面拦截</string>
+    <string name="pref_unlock_third_party_launcher_summary">允许在系统设置中自由切换第三方桌面为默认桌面；需勾选系统设置</string>
+    <string name="pref_unlock_theme_import_title">解除主题本地导入与 DRM 校验</string>
+    <string name="pref_unlock_theme_import_summary">绕过主题商店本地导入与资源授权/版权 DRM 检查；需勾选主题壁纸（com.android.thememanager）</string>
+    <string name="status_comp_theme_manager">主题壁纸（ThemeManager）</string>
+    <string name="status_comp_theme_manager_desc">主题本地导入与 DRM 授权校验解除</string>
 </resources>

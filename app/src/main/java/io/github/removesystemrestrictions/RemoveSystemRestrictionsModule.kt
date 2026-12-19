@@ -27,6 +27,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
     private var isScreenshotProcess = false
     private var isSystemUiProcess = false
     private var isPowerKeeperProcess = false
+    private var isThemeManagerProcess = false
     private val nameComplianceHooks by lazy { NameComplianceHooks(this, ::isFeatureEnabled) }
     private val systemConfirmationHooks by lazy { SystemConfirmationHooks(this, ::isFeatureEnabled) }
     private val installationHooks by lazy { InstallationHooks(this, ::isFeatureEnabled) }
@@ -36,6 +37,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
     private val systemRestrictionsHooks by lazy { SystemRestrictionsHooks(this) }
     private val systemUiAndSettingsHooks by lazy { SystemUiAndSettingsHooks(this, ::isFeatureEnabled) }
     private val powerAndSecurityHooks by lazy { PowerAndSecurityHooks(this, ::isFeatureEnabled) }
+    private val themeAndLauncherHooks by lazy { ThemeAndLauncherHooks(this, ::isFeatureEnabled) }
 
     override fun onModuleLoaded(param: XposedModuleInterface.ModuleLoadedParam) {
         if (!param.isSystemServer) {
@@ -47,6 +49,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
                 ScreenshotSanitizerHooks.MIUI_SCREENSHOT -> isScreenshotProcess = true
                 ScreenshotSanitizerHooks.SYSTEM_UI -> isSystemUiProcess = true
                 PowerAndSecurityHooks.POWER_KEEPER -> isPowerKeeperProcess = true
+                ThemeAndLauncherHooks.THEME_MANAGER -> isThemeManagerProcess = true
             }
         }
     }
@@ -107,6 +110,9 @@ class RemoveSystemRestrictionsModule : XposedModule() {
         } else if (isPowerKeeperProcess && param.isFirstPackage && param.packageName == PowerAndSecurityHooks.POWER_KEEPER) {
             powerAndSecurityHooks.installPowerKeeper(param.classLoader)
             reportStatusDeferred(ModuleStatus.COMP_POWER_KEEPER, ModuleStatus.STATE_ACTIVE)
+        } else if (isThemeManagerProcess && param.isFirstPackage && param.packageName == ThemeAndLauncherHooks.THEME_MANAGER) {
+            themeAndLauncherHooks.installThemeManager(param.classLoader)
+            reportStatusDeferred(ModuleStatus.COMP_THEME_MANAGER, ModuleStatus.STATE_ACTIVE)
         } else if (param.isFirstPackage && param.packageName !in WATERMARK_HOOK_EXCLUDED_PACKAGES) {
             invisibleWatermarkDisableHooks.install(param.packageName, includeCanvasHeuristics = true)
             reportStatusDeferred(ModuleStatus.COMP_WATERMARK_DISABLE, ModuleStatus.STATE_ACTIVE, param.packageName)
@@ -339,6 +345,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
         hookBluetoothNameVerification(loader)
         neverSleepHooks.installSettings(loader)
         systemUiAndSettingsHooks.installSettings(loader)
+        themeAndLauncherHooks.installSettingsLauncher(loader)
         systemConfirmationHooks.installSettings(loader, param.applicationInfo.sourceDir)
         reportStatusDeferred(ModuleStatus.COMP_SETTINGS, ModuleStatus.STATE_ACTIVE)
     }
@@ -469,6 +476,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
             ScreenshotSanitizerHooks.MIUI_SCREENSHOT,
             ScreenshotSanitizerHooks.SYSTEM_UI,
             PowerAndSecurityHooks.POWER_KEEPER,
+            ThemeAndLauncherHooks.THEME_MANAGER,
             "android",
         )
     }
