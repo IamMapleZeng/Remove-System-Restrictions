@@ -125,6 +125,15 @@ class MainActivity : AppCompatActivity() {
             showIdleDelayDialog()
         }
 
+        // 所有分组默认收起，点击标题栏展开/收起
+        setupCollapsibleSection(R.id.header_status_panel, R.id.content_status_panel, R.id.arrow_status_panel)
+        setupCollapsibleSection(R.id.header_system_confirmations, R.id.content_system_confirmations, R.id.arrow_system_confirmations)
+        setupCollapsibleSection(R.id.header_usb_debug, R.id.content_usb_debug, R.id.arrow_usb_debug)
+        setupCollapsibleSection(R.id.header_name_compliance, R.id.content_name_compliance, R.id.arrow_name_compliance)
+        setupCollapsibleSection(R.id.header_app_install, R.id.content_app_install, R.id.arrow_app_install)
+        setupCollapsibleSection(R.id.header_invisible_watermark, R.id.content_invisible_watermark, R.id.arrow_invisible_watermark)
+        setupCollapsibleSection(R.id.header_never_sleep, R.id.content_never_sleep, R.id.arrow_never_sleep)
+
         systemConfirmations.isChecked = prefs.getBoolean(SettingsProvider.KEY_SKIP_SYSTEM_CONFIRMATIONS, true)
         systemConfirmations.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(SettingsProvider.KEY_SKIP_SYSTEM_CONFIRMATIONS, checked).apply()
@@ -766,6 +775,17 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun setupCollapsibleSection(headerId: Int, contentId: Int, arrowId: Int) {
+        val header = findViewById<View>(headerId)
+        val content = findViewById<View>(contentId)
+        val arrow = findViewById<View>(arrowId)
+        header.setOnClickListener {
+            val expand = content.visibility != View.VISIBLE
+            content.visibility = if (expand) View.VISIBLE else View.GONE
+            arrow.animate().rotation(if (expand) 180f else 0f).setDuration(180L).start()
+        }
     }
 
     private fun updateSubSwitches(masterEnabled: Boolean, switches: Array<MaterialSwitch>) {

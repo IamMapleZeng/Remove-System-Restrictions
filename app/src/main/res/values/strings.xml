@@ -11,12 +11,13 @@
 
     <!-- 分组标题 -->
     <string name="category_general">通用设置</string>
+    <string name="category_system_confirmations">系统授权确认</string>
     <string name="category_usb_debug">USB 调试与安装</string>
     <string name="category_name_compliance">名称联网合规验证</string>
 
     <!-- 功能开关 -->
-    <string name="pref_master_title">启用模块功能</string>
-    <string name="pref_master_summary">总开关，控制是否启用本模块的所有拦截与增强</string>
+    <string name="pref_master_title">启用模块</string>
+    <string name="pref_master_summary">总开关，控制下方全部功能</string>
 
     <string name="pref_bypass_sim_title">免插 SIM 卡允许 USB 调试/安装</string>
     <string name="pref_bypass_sim_summary">绕过安全中心对 SIM 卡的检测，无 SIM 卡即可开启 USB 安装与安全设置</string>

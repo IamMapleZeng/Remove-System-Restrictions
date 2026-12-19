@@ -11,11 +11,12 @@
 
     <!-- Categories -->
     <string name="category_general">General Settings</string>
+    <string name="category_system_confirmations">System Confirmations</string>
     <string name="category_usb_debug">USB Debugging &amp; Installation</string>
     <string name="category_name_compliance">Name Verification Bypasses</string>
 
-    <string name="pref_master_title">Enable Module Hooks</string>
-    <string name="pref_master_summary">Master switch to control whether hooks and enhancements are active</string>
+    <string name="pref_master_title">Enable Module</string>
+    <string name="pref_master_summary">Master switch for all features below</string>
 
     <string name="pref_bypass_sim_title">Bypass SIM Verification</string>
     <string name="pref_bypass_sim_summary">Bypasses Security Center SIM card check for USB install &amp; security debugging</string>
