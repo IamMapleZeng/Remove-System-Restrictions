@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Remove System Restrictions</string>
+    <string name="app_name">移除系统限制</string>
     <string name="module_description">移除USB安装与安全调试的SIM卡限制，跳过安全调试倒计时，支持免联网验证修改名称、跳过安装与系统确认限制，并提供隐水印去除功能。</string>
     
     <!-- 语言设置 -->
