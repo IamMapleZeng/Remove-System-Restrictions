@@ -65,4 +65,34 @@
     <string name="pref_global_blackout_summary">Turns the entire screen pure black in addition to minimum brightness after the idle delay to maximize OLED burn-in protection; touch to restore.</string>
     <string name="pref_idle_dim_delay_label">Idle Delay</string>
     <string name="pref_idle_dim_delay_title">Select Idle Delay</string>
+
+    <!-- Status & Version Compatibility -->
+    <string name="status_card_title">Runtime Status &amp; Compatibility</string>
+    <string name="status_refresh">Refresh</string>
+    <string name="status_checking">Checking component versions and hook status…</string>
+    <string name="status_firmware_match">Firmware Matched · %1$s (%2$s / API %3$d)</string>
+    <string name="status_firmware_mismatch">Firmware Mismatch · %1$s (%2$s / API %3$d)</string>
+    <string name="status_version_match">Matched</string>
+    <string name="status_version_mismatch">Mismatch</string>
+    <string name="status_version_universal">Universal</string>
+    <string name="status_version_unknown">Unavailable</string>
+    <string name="status_runtime_active">Active</string>
+    <string name="status_runtime_disabled">Off</string>
+    <string name="status_runtime_pending">Pending / No Scope</string>
+    <string name="status_runtime_failed">Inactive</string>
+    <string name="status_comp_security_center">Security Center</string>
+    <string name="status_comp_security_center_desc">Bypass SIM, 5s countdown, permission confirmations</string>
+    <string name="status_comp_settings">Settings</string>
+    <string name="status_comp_settings_desc">Name checks, Never Sleep, Settings confirmations</string>
+    <string name="status_comp_lbe">Permission Manager</string>
+    <string name="status_comp_lbe_desc">Background name compliance protection</string>
+    <string name="status_comp_installer">Package Installer</string>
+    <string name="status_comp_installer_desc">Skip network warning, one-time auth &amp; dev prompt</string>
+    <string name="status_comp_system_install">System Framework (Install)</string>
+    <string name="status_comp_system_install_desc">Skip system-side developer verification</string>
+    <string name="status_comp_never_sleep_system">System Framework (Never Sleep)</string>
+    <string name="status_comp_never_sleep_system_desc">Anti-burn-in idle dim &amp; Global Blackout</string>
+    <string name="status_comp_watermark">Screenshot &amp; Watermark</string>
+    <string name="status_comp_watermark_desc">Auto-sanitize screenshots (Mode B) &amp; render block (Mode A)</string>
+    <string name="status_watermark_apps_count">%d third-party apps hooked</string>
 </resources>

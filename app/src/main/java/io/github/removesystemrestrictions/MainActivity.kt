@@ -5,29 +5,41 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.divider.MaterialDivider
 import com.google.android.material.materialswitch.MaterialSwitch
 import java.util.Locale
+import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: SharedPreferences
     private lateinit var textCurrentTimeout: TextView
     private lateinit var textIdleDimDelayValue: TextView
+    private lateinit var textFirmwareStatus: TextView
+    private lateinit var statusListContainer: LinearLayout
     private lateinit var rowIdleDimDelay: View
     private lateinit var switchMaster: MaterialSwitch
     private lateinit var switchIdleDim: MaterialSwitch
     private lateinit var switchGlobalBlackout: MaterialSwitch
+    private val statusExecutor = Executors.newSingleThreadExecutor()
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         contentResolver.notifyChange(SettingsProvider.CONTENT_URI, null)
+        refreshStatusPanel()
     }
 
     companion object {
@@ -100,7 +112,12 @@ class MainActivity : AppCompatActivity() {
         switchGlobalBlackout = findViewById(R.id.switch_global_blackout)
         textCurrentTimeout = findViewById(R.id.text_current_timeout)
         textIdleDimDelayValue = findViewById(R.id.text_idle_dim_delay_value)
+        textFirmwareStatus = findViewById(R.id.text_firmware_status)
+        statusListContainer = findViewById(R.id.status_list_container)
         rowIdleDimDelay = findViewById(R.id.row_idle_dim_delay)
+        findViewById<MaterialButton>(R.id.btn_refresh_status).setOnClickListener {
+            refreshStatusPanel()
+        }
         findViewById<MaterialButton>(R.id.btn_open_lock_screen_settings).setOnClickListener {
             openLockScreenSettings()
         }
@@ -234,11 +251,390 @@ class MainActivity : AppCompatActivity() {
         val dimOn = masterOn && readIdleDimEnabled()
         val blackoutOn = dimOn && readGlobalBlackoutEnabled()
         broadcastNeverSleepConfig(dimOn, blackoutOn, readIdleDimDelay())
+        statusListContainer.postDelayed({ refreshStatusPanel() }, 250L)
     }
 
     override fun onDestroy() {
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceListener)
+        statusExecutor.shutdownNow()
         super.onDestroy()
+    }
+
+    private enum class BadgeTone { GREEN, AMBER, RED, NEUTRAL }
+
+    private data class StatusItem(
+        val title: String,
+        val versionText: String?,
+        val description: String,
+        val versionBadge: String,
+        val versionTone: BadgeTone,
+        val runtimeBadge: String,
+        val runtimeTone: BadgeTone,
+    )
+
+    private fun refreshStatusPanel() {
+        val appContext = applicationContext
+        statusExecutor.execute {
+            val items = collectComponentStatuses(appContext)
+            val firmwareOk = ModuleStatus.isTargetFirmwareExact()
+            val firmwareText = getString(
+                if (firmwareOk) R.string.status_firmware_match else R.string.status_firmware_mismatch,
+                Build.DEVICE,
+                Build.VERSION.INCREMENTAL,
+                Build.VERSION.SDK_INT
+            )
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                textFirmwareStatus.text = firmwareText
+                renderStatusItems(items)
+            }
+        }
+    }
+
+    private fun collectComponentStatuses(ctx: Context): List<StatusItem> {
+        val statusPrefs = ctx.getSharedPreferences(SettingsProvider.STATUS_PREF_NAME, Context.MODE_PRIVATE)
+        val currentBoot = ModuleStatus.getBootCount(ctx)
+        val masterOn = prefs.getBoolean(SettingsProvider.KEY_MASTER_ENABLED, true)
+
+        fun isPrefOn(key: String): Boolean {
+            return masterOn && prefs.getBoolean(key, SettingsProvider.defaultValueForKey(key))
+        }
+
+        fun getPkgInfo(pkg: String): Pair<String?, String?> {
+            return runCatching {
+                val info = ctx.packageManager.getPackageInfo(pkg, 0)
+                Pair(info.versionName, info.applicationInfo?.sourceDir)
+            }.getOrDefault(Pair(null, null))
+        }
+
+        fun runtimeState(component: String): String {
+            val savedBoot = statusPrefs.getInt("${component}_boot", -2)
+            if (currentBoot != -1 && savedBoot != currentBoot) return ModuleStatus.STATE_UNKNOWN
+            return statusPrefs.getString("${component}_state", ModuleStatus.STATE_UNKNOWN)
+                ?: ModuleStatus.STATE_UNKNOWN
+        }
+
+        fun resolveRuntimeBadge(switchOn: Boolean, versionMatched: Boolean, state: String): Pair<String, BadgeTone> {
+            if (!switchOn) return Pair(getString(R.string.status_runtime_disabled), BadgeTone.NEUTRAL)
+            if (!versionMatched || state == ModuleStatus.STATE_MISMATCH || state == ModuleStatus.STATE_FAILED) {
+                return Pair(getString(R.string.status_runtime_failed), BadgeTone.RED)
+            }
+            return if (state == ModuleStatus.STATE_ACTIVE) {
+                Pair(getString(R.string.status_runtime_active), BadgeTone.GREEN)
+            } else {
+                Pair(getString(R.string.status_runtime_pending), BadgeTone.AMBER)
+            }
+        }
+
+        val items = mutableListOf<StatusItem>()
+
+        // 1. 安全中心
+        run {
+            val (ver, apk) = getPkgInfo("com.miui.securitycenter")
+            val match = apk != null && ModuleStatus.isTargetFirmwareExact() &&
+                ModuleStatus.matchesDex(apk, "classes3.dex", ModuleStatus.SECURITY_CENTER_DEX_SHA256, ModuleStatus.SECURITY_CENTER_DEX_SIZE)
+            val (vText, vTone) = when {
+                apk == null -> Pair(getString(R.string.status_version_unknown), BadgeTone.NEUTRAL)
+                match -> Pair(getString(R.string.status_version_match), BadgeTone.GREEN)
+                else -> Pair(getString(R.string.status_version_mismatch), BadgeTone.RED)
+            }
+            val switchOn = isPrefOn(SettingsProvider.KEY_BYPASS_SIM) ||
+                isPrefOn(SettingsProvider.KEY_SKIP_COUNTDOWN) ||
+                isPrefOn(SettingsProvider.KEY_SKIP_SYSTEM_CONFIRMATIONS)
+            val (rText, rTone) = resolveRuntimeBadge(switchOn, match, runtimeState(ModuleStatus.COMP_SECURITY_CENTER))
+            items.add(
+                StatusItem(
+                    title = getString(R.string.status_comp_security_center),
+                    versionText = ver,
+                    description = getString(R.string.status_comp_security_center_desc),
+                    versionBadge = vText,
+                    versionTone = vTone,
+                    runtimeBadge = rText,
+                    runtimeTone = rTone,
+                )
+            )
+        }
+
+        // 2. 系统设置
+        run {
+            val (ver, apk) = getPkgInfo("com.android.settings")
+            val dexMatch = apk != null &&
+                ModuleStatus.matchesDex(apk, "classes2.dex", ModuleStatus.SETTINGS_DEX2_SHA256) &&
+                ModuleStatus.matchesDex(apk, "classes3.dex", ModuleStatus.SETTINGS_DEX3_SHA256)
+            val (vText, vTone) = when {
+                apk == null -> Pair(getString(R.string.status_version_unknown), BadgeTone.NEUTRAL)
+                dexMatch -> Pair(getString(R.string.status_version_match), BadgeTone.GREEN)
+                else -> Pair(getString(R.string.status_version_mismatch), BadgeTone.RED)
+            }
+            val switchOn = isPrefOn(SettingsProvider.KEY_BYPASS_HOTSPOT_NAME) ||
+                isPrefOn(SettingsProvider.KEY_BYPASS_BLUETOOTH_NAME) ||
+                isPrefOn(SettingsProvider.KEY_BYPASS_DEVICE_NAME) ||
+                isPrefOn(SettingsProvider.KEY_UNLOCK_NEVER_SLEEP) ||
+                isPrefOn(SettingsProvider.KEY_SKIP_SYSTEM_CONFIRMATIONS)
+            val (rText, rTone) = resolveRuntimeBadge(switchOn, true, runtimeState(ModuleStatus.COMP_SETTINGS))
+            items.add(
+                StatusItem(
+                    title = getString(R.string.status_comp_settings),
+                    versionText = ver,
+                    description = getString(R.string.status_comp_settings_desc),
+                    versionBadge = vText,
+                    versionTone = vTone,
+                    runtimeBadge = rText,
+                    runtimeTone = rTone,
+                )
+            )
+        }
+
+        // 3. 权限管理
+        run {
+            val (ver, apk) = getPkgInfo("com.lbe.security.miui")
+            val match = apk != null && ModuleStatus.isTargetFirmwareExact() &&
+                ModuleStatus.matchesDex(apk, "classes.dex", ModuleStatus.LBE_DEX_SHA256)
+            val (vText, vTone) = when {
+                apk == null -> Pair(getString(R.string.status_version_unknown), BadgeTone.NEUTRAL)
+                match -> Pair(getString(R.string.status_version_match), BadgeTone.GREEN)
+                else -> Pair(getString(R.string.status_version_mismatch), BadgeTone.RED)
+            }
+            val switchOn = isPrefOn(SettingsProvider.KEY_BYPASS_HOTSPOT_NAME) ||
+                isPrefOn(SettingsProvider.KEY_BYPASS_BLUETOOTH_NAME) ||
+                isPrefOn(SettingsProvider.KEY_BYPASS_DEVICE_NAME)
+            val (rText, rTone) = resolveRuntimeBadge(switchOn, match, runtimeState(ModuleStatus.COMP_PERMISSION_MANAGER))
+            items.add(
+                StatusItem(
+                    title = getString(R.string.status_comp_lbe),
+                    versionText = ver,
+                    description = getString(R.string.status_comp_lbe_desc),
+                    versionBadge = vText,
+                    versionTone = vTone,
+                    runtimeBadge = rText,
+                    runtimeTone = rTone,
+                )
+            )
+        }
+
+        // 4. 应用包安装程序
+        run {
+            val (ver, apk) = getPkgInfo(InstallationHooks.INSTALLER)
+            val match = apk != null && ModuleStatus.isTargetBuildMatch() &&
+                ModuleStatus.matchesAnyDex(apk, "classes.dex", ModuleStatus.SUPPORTED_INSTALLER_DEX)
+            val (vText, vTone) = when {
+                apk == null -> Pair(getString(R.string.status_version_unknown), BadgeTone.NEUTRAL)
+                match -> Pair(getString(R.string.status_version_match), BadgeTone.GREEN)
+                else -> Pair(getString(R.string.status_version_mismatch), BadgeTone.RED)
+            }
+            val switchOn = isPrefOn(SettingsProvider.KEY_SKIP_INSTALL_AUTH) ||
+                isPrefOn(SettingsProvider.KEY_SKIP_DEVELOPER_VERIFICATION)
+            val (rText, rTone) = resolveRuntimeBadge(switchOn, match, runtimeState(ModuleStatus.COMP_INSTALLER))
+            items.add(
+                StatusItem(
+                    title = getString(R.string.status_comp_installer),
+                    versionText = ver,
+                    description = getString(R.string.status_comp_installer_desc),
+                    versionBadge = vText,
+                    versionTone = vTone,
+                    runtimeBadge = rText,
+                    runtimeTone = rTone,
+                )
+            )
+        }
+
+        // 5. 系统框架（安装验证）
+        run {
+            val match = ModuleStatus.isTargetFirmwareExact() &&
+                ModuleStatus.matchesDex("/system/framework/services.jar", "classes3.dex", ModuleStatus.SERVICES_DEX3_SHA256)
+            val (vText, vTone) = if (match) {
+                Pair(getString(R.string.status_version_match), BadgeTone.GREEN)
+            } else {
+                Pair(getString(R.string.status_version_mismatch), BadgeTone.RED)
+            }
+            val switchOn = isPrefOn(SettingsProvider.KEY_SKIP_DEVELOPER_VERIFICATION)
+            val (rText, rTone) = resolveRuntimeBadge(switchOn, match, runtimeState(ModuleStatus.COMP_SYSTEM_INSTALL))
+            items.add(
+                StatusItem(
+                    title = getString(R.string.status_comp_system_install),
+                    versionText = "services.jar",
+                    description = getString(R.string.status_comp_system_install_desc),
+                    versionBadge = vText,
+                    versionTone = vTone,
+                    runtimeBadge = rText,
+                    runtimeTone = rTone,
+                )
+            )
+        }
+
+        // 6. 系统框架（永不息屏：降亮度 + 全局黑屏）
+        run {
+            val switchOn = masterOn && (readIdleDimEnabled() || readGlobalBlackoutEnabled())
+            val (rText, rTone) = resolveRuntimeBadge(switchOn, true, runtimeState(ModuleStatus.COMP_NEVER_SLEEP_SYSTEM))
+            items.add(
+                StatusItem(
+                    title = getString(R.string.status_comp_never_sleep_system),
+                    versionText = null,
+                    description = getString(R.string.status_comp_never_sleep_system_desc),
+                    versionBadge = getString(R.string.status_version_universal),
+                    versionTone = BadgeTone.GREEN,
+                    runtimeBadge = rText,
+                    runtimeTone = rTone,
+                )
+            )
+        }
+
+        // 7. 截屏与隐水印去除
+        run {
+            val (ssVer, _) = getPkgInfo(ScreenshotSanitizerHooks.MIUI_SCREENSHOT)
+            val sanitizeOn = isPrefOn(SettingsProvider.KEY_SANITIZE_SCREENSHOT_WATERMARK)
+            val disableOn = isPrefOn(SettingsProvider.KEY_DISABLE_INVISIBLE_WATERMARK)
+            val switchOn = sanitizeOn || disableOn
+            val ssState = runtimeState(ModuleStatus.COMP_SCREENSHOT_SANITIZER)
+            val wmState = runtimeState(ModuleStatus.COMP_WATERMARK_DISABLE)
+            val hookedAppsCount = if (wmState == ModuleStatus.STATE_ACTIVE) {
+                statusPrefs.getStringSet("${ModuleStatus.COMP_WATERMARK_DISABLE}_pkgs", emptySet())?.size ?: 0
+            } else {
+                0
+            }
+            val anyActive = (sanitizeOn && ssState == ModuleStatus.STATE_ACTIVE) ||
+                (disableOn && wmState == ModuleStatus.STATE_ACTIVE)
+            val (rText, rTone) = resolveRuntimeBadge(
+                switchOn,
+                true,
+                if (anyActive) ModuleStatus.STATE_ACTIVE else ModuleStatus.STATE_UNKNOWN
+            )
+            val desc = if (hookedAppsCount > 0) {
+                "${getString(R.string.status_comp_watermark_desc)}（${getString(R.string.status_watermark_apps_count, hookedAppsCount)}）"
+            } else {
+                getString(R.string.status_comp_watermark_desc)
+            }
+            items.add(
+                StatusItem(
+                    title = getString(R.string.status_comp_watermark),
+                    versionText = ssVer,
+                    description = desc,
+                    versionBadge = getString(R.string.status_version_universal),
+                    versionTone = BadgeTone.GREEN,
+                    runtimeBadge = rText,
+                    runtimeTone = rTone,
+                )
+            )
+        }
+
+        return items
+    }
+
+    private fun renderStatusItems(items: List<StatusItem>) {
+        statusListContainer.removeAllViews()
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val onSurface = resolveThemeColor(com.google.android.material.R.attr.colorOnSurface)
+        val onSurfaceVariant = resolveThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant)
+
+        items.forEachIndexed { index, item ->
+            if (index > 0) {
+                statusListContainer.addView(MaterialDivider(this))
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(10), 0, dp(10))
+            }
+
+            val topLine = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            val titleView = TextView(this).apply {
+                text = if (!item.versionText.isNullOrBlank()) {
+                    "${item.title}  ·  ${item.versionText}"
+                } else {
+                    item.title
+                }
+                setTextColor(onSurface)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(8)
+                }
+            }
+            topLine.addView(titleView)
+
+            val badges = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            badges.addView(createBadgeView(item.versionBadge, item.versionTone, isNight))
+            val runtimeView = createBadgeView(item.runtimeBadge, item.runtimeTone, isNight).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginStart = dp(6)
+                }
+            }
+            badges.addView(runtimeView)
+            topLine.addView(badges)
+            row.addView(topLine)
+
+            val descView = TextView(this).apply {
+                text = item.description
+                setTextColor(onSurfaceVariant)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dp(3)
+                }
+            }
+            row.addView(descView)
+            statusListContainer.addView(row)
+        }
+    }
+
+    private fun createBadgeView(label: String, tone: BadgeTone, isNight: Boolean): TextView {
+        val (bgColor, textColor) = when (tone) {
+            BadgeTone.GREEN -> if (isNight) {
+                Pair(Color.parseColor("#2B5035"), Color.parseColor("#C3EECA"))
+            } else {
+                Pair(Color.parseColor("#D5E8D4"), Color.parseColor("#1D4B28"))
+            }
+            BadgeTone.AMBER -> if (isNight) {
+                Pair(Color.parseColor("#4D3B14"), Color.parseColor("#FAD78C"))
+            } else {
+                Pair(Color.parseColor("#FFF0CC"), Color.parseColor("#7A5200"))
+            }
+            BadgeTone.RED -> if (isNight) {
+                Pair(Color.parseColor("#5C1F22"), Color.parseColor("#FFB4AB"))
+            } else {
+                Pair(Color.parseColor("#FFDAD6"), Color.parseColor("#93000A"))
+            }
+            BadgeTone.NEUTRAL -> if (isNight) {
+                Pair(Color.parseColor("#2C322C"), Color.parseColor("#B8C0B6"))
+            } else {
+                Pair(Color.parseColor("#E6EBE4"), Color.parseColor("#555E54"))
+            }
+        }
+
+        return TextView(this).apply {
+            text = label
+            setTextColor(textColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setPadding(dp(8), dp(3), dp(8), dp(3))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(999).toFloat()
+                setColor(bgColor)
+            }
+        }
+    }
+
+    private fun resolveThemeColor(attr: Int): Int {
+        val tv = TypedValue()
+        theme.resolveAttribute(attr, tv, true)
+        return tv.data
+    }
+
+    private fun dp(value: Int): Int {
+        return TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            value.toFloat(),
+            resources.displayMetrics
+        ).toInt()
     }
 
     private fun readIdleDimEnabled(): Boolean {

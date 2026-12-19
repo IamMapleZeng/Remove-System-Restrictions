@@ -360,6 +360,9 @@ internal class NeverSleepHooks(
                             TAG,
                             "NeverSleep config updated: enabled=$enabled, globalBlackout=$blackout, delayMs=$delayMs"
                         )
+                        Thread {
+                            ModuleStatus.reportRuntimeStatus(context, ModuleStatus.COMP_NEVER_SLEEP_SYSTEM, ModuleStatus.STATE_ACTIVE)
+                        }.apply { isDaemon = true }.start()
                     }
                 }
                 if (Build.VERSION.SDK_INT >= 33) {

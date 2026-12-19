@@ -48,12 +48,22 @@ class RemoveSystemRestrictionsModule : XposedModule() {
 
     override fun onPackageReady(param: XposedModuleInterface.PackageReadyParam) {
         if (isPermissionManagerProcess && param.isFirstPackage && param.packageName == NameComplianceHooks.PACKAGE) {
-            if (Build.DEVICE != DEVICE || Build.VERSION.INCREMENTAL != BUILD || Build.VERSION.SDK_INT != SDK) return
+            if (!ModuleStatus.isTargetFirmwareExact()) {
+                reportStatusDeferred(ModuleStatus.COMP_PERMISSION_MANAGER, ModuleStatus.STATE_MISMATCH, "firmware")
+                return
+            }
             try {
-                nameComplianceHooks.install(param.classLoader, param.applicationInfo.sourceDir)
+                if (!ModuleStatus.matchesDex(param.applicationInfo.sourceDir, "classes.dex", ModuleStatus.LBE_DEX_SHA256)) {
+                    reportStatusDeferred(ModuleStatus.COMP_PERMISSION_MANAGER, ModuleStatus.STATE_MISMATCH, "dex")
+                } else {
+                    nameComplianceHooks.install(param.classLoader, param.applicationInfo.sourceDir)
+                    reportStatusDeferred(ModuleStatus.COMP_PERMISSION_MANAGER, ModuleStatus.STATE_ACTIVE)
+                }
             } catch (error: Exception) {
+                reportStatusDeferred(ModuleStatus.COMP_PERMISSION_MANAGER, ModuleStatus.STATE_FAILED, error.message.orEmpty())
                 log(Log.WARN, TAG, "Background name hook unavailable.", error)
             } catch (error: LinkageError) {
+                reportStatusDeferred(ModuleStatus.COMP_PERMISSION_MANAGER, ModuleStatus.STATE_FAILED, error.message.orEmpty())
                 log(Log.WARN, TAG, "Background name hook unavailable.", error)
             }
         } else if (isSecurityCenterProcess && param.isFirstPackage && param.packageName == SECURITY_CENTER) {
@@ -61,21 +71,35 @@ class RemoveSystemRestrictionsModule : XposedModule() {
         } else if (isSettingsProcess && param.isFirstPackage && param.packageName == SETTINGS) {
             hookSettings(param)
         } else if (isInstallerProcess && param.isFirstPackage && param.packageName == InstallationHooks.INSTALLER) {
-            if (Build.DEVICE != DEVICE || Build.VERSION.INCREMENTAL != BUILD) return
+            if (!ModuleStatus.isTargetBuildMatch()) {
+                reportStatusDeferred(ModuleStatus.COMP_INSTALLER, ModuleStatus.STATE_MISMATCH, "firmware")
+                return
+            }
             try {
+                if (!ModuleStatus.matchesAnyDex(param.applicationInfo.sourceDir, "classes.dex", ModuleStatus.SUPPORTED_INSTALLER_DEX)) {
+                    log(Log.WARN, TAG, "Unsupported installer DEX. Installation hooks skipped.")
+                    reportStatusDeferred(ModuleStatus.COMP_INSTALLER, ModuleStatus.STATE_MISMATCH, "dex")
+                    return
+                }
                 installationHooks.installClient(param.classLoader, param.applicationInfo.sourceDir)
+                reportStatusDeferred(ModuleStatus.COMP_INSTALLER, ModuleStatus.STATE_ACTIVE)
             } catch (error: Exception) {
+                reportStatusDeferred(ModuleStatus.COMP_INSTALLER, ModuleStatus.STATE_FAILED, error.message.orEmpty())
                 log(Log.WARN, TAG, "Installation UI hook unavailable.", error)
             } catch (error: LinkageError) {
+                reportStatusDeferred(ModuleStatus.COMP_INSTALLER, ModuleStatus.STATE_FAILED, error.message.orEmpty())
                 log(Log.WARN, TAG, "Installation UI hook unavailable.", error)
             }
         } else if (isScreenshotProcess && param.isFirstPackage && param.packageName == ScreenshotSanitizerHooks.MIUI_SCREENSHOT) {
             screenshotSanitizerHooks.install(param.packageName)
+            reportStatusDeferred(ModuleStatus.COMP_SCREENSHOT_SANITIZER, ModuleStatus.STATE_ACTIVE, param.packageName)
         } else if (isSystemUiProcess && param.isFirstPackage && param.packageName == ScreenshotSanitizerHooks.SYSTEM_UI) {
             screenshotSanitizerHooks.install(param.packageName)
             invisibleWatermarkDisableHooks.install(param.packageName, includeCanvasHeuristics = false)
+            reportStatusDeferred(ModuleStatus.COMP_SCREENSHOT_SANITIZER, ModuleStatus.STATE_ACTIVE, param.packageName)
         } else if (param.isFirstPackage && param.packageName !in WATERMARK_HOOK_EXCLUDED_PACKAGES) {
             invisibleWatermarkDisableHooks.install(param.packageName, includeCanvasHeuristics = true)
+            reportStatusDeferred(ModuleStatus.COMP_WATERMARK_DISABLE, ModuleStatus.STATE_ACTIVE, param.packageName)
         }
     }
 
@@ -123,6 +147,27 @@ class RemoveSystemRestrictionsModule : XposedModule() {
         return isSettingEnabled(context, subKey)
     }
 
+    private fun reportStatusDeferred(component: String, state: String, detail: String = "") {
+        val thread = Thread {
+            try {
+                Thread.sleep(800L)
+                val appMethod = Class.forName("android.app.ActivityThread").getDeclaredMethod("currentApplication").apply {
+                    isAccessible = true
+                }
+                var ctx = appMethod.invoke(null) as? Context
+                if (ctx == null) {
+                    Thread.sleep(1500L)
+                    ctx = appMethod.invoke(null) as? Context
+                }
+                ModuleStatus.reportRuntimeStatus(ctx, component, state, detail)
+            } catch (_: Throwable) {
+            }
+        }
+        thread.isDaemon = true
+        thread.name = "RSR-Status-$component"
+        thread.start()
+    }
+
     // =========================================================================
     // 安全中心 Hook：USB安装/调试绕过 SIM 卡限制及跳过倒计时
     // =========================================================================
@@ -131,22 +176,27 @@ class RemoveSystemRestrictionsModule : XposedModule() {
         if (Build.DEVICE != DEVICE || Build.VERSION.INCREMENTAL != BUILD ||
             Build.VERSION.SDK_INT != SDK
         ) {
+            reportStatusDeferred(ModuleStatus.COMP_SECURITY_CENTER, ModuleStatus.STATE_MISMATCH, "firmware")
             log(Log.INFO, TAG, "Unsupported firmware or Security Center version. Hook skipped.")
             return
         }
 
         try {
             if (!matchesSecurityCenterDex(param.applicationInfo.sourceDir)) {
+                reportStatusDeferred(ModuleStatus.COMP_SECURITY_CENTER, ModuleStatus.STATE_MISMATCH, "dex")
                 log(Log.INFO, TAG, "Unsupported Security Center DEX. Hook skipped.")
                 return
             }
             installVerificationHook(param.classLoader)
             installCountdownHooks(param.classLoader)
             systemConfirmationHooks.installSecurityCenter(param.classLoader)
+            reportStatusDeferred(ModuleStatus.COMP_SECURITY_CENTER, ModuleStatus.STATE_ACTIVE)
             log(Log.INFO, TAG, "Hooks registered for USB verification and the security debugging countdown.")
         } catch (error: Exception) {
+            reportStatusDeferred(ModuleStatus.COMP_SECURITY_CENTER, ModuleStatus.STATE_FAILED, error.message.orEmpty())
             log(Log.WARN, TAG, "Hook unavailable. Stock verification remains active.", error)
         } catch (error: LinkageError) {
+            reportStatusDeferred(ModuleStatus.COMP_SECURITY_CENTER, ModuleStatus.STATE_FAILED, error.message.orEmpty())
             log(Log.WARN, TAG, "Hook unavailable. Stock verification remains active.", error)
         }
     }
@@ -270,6 +320,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
         hookBluetoothNameVerification(loader)
         neverSleepHooks.installSettings(loader)
         systemConfirmationHooks.installSettings(loader, param.applicationInfo.sourceDir)
+        reportStatusDeferred(ModuleStatus.COMP_SETTINGS, ModuleStatus.STATE_ACTIVE)
     }
 
     private fun hookDeviceNameVerification(loader: ClassLoader) {

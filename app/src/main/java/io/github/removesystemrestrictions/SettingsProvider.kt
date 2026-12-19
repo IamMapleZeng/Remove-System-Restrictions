@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
+import android.os.Bundle
 
 class SettingsProvider : ContentProvider() {
 
@@ -14,6 +15,7 @@ class SettingsProvider : ContentProvider() {
         const val AUTHORITY = "io.github.iammaplezeng.removesystemrestrictions.provider"
         val CONTENT_URI: Uri = Uri.parse("content://$AUTHORITY/settings")
         const val PREF_NAME = "module_settings"
+        const val STATUS_PREF_NAME = "module_runtime_status"
 
         // 语言设置：system, zh, en
         const val KEY_LANGUAGE = "app_language"
@@ -59,7 +61,43 @@ class SettingsProvider : ContentProvider() {
         return context?.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
     }
 
+    private fun getStatusPrefs(): SharedPreferences? {
+        return context?.getSharedPreferences(STATUS_PREF_NAME, Context.MODE_PRIVATE)
+    }
+
     override fun onCreate(): Boolean = true
+
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        if (method == ModuleStatus.METHOD_REPORT_STATUS && extras != null) {
+            val component = extras.getString(ModuleStatus.EXTRA_COMPONENT) ?: arg ?: return null
+            val state = extras.getString(ModuleStatus.EXTRA_STATE) ?: return null
+            val detail = extras.getString(ModuleStatus.EXTRA_DETAIL).orEmpty()
+            val bootCount = extras.getInt(ModuleStatus.EXTRA_BOOT_COUNT, -1)
+            val timestamp = extras.getLong(ModuleStatus.EXTRA_TIMESTAMP, System.currentTimeMillis())
+
+            val statusPrefs = getStatusPrefs() ?: return null
+            if (component == ModuleStatus.COMP_WATERMARK_DISABLE && detail.isNotEmpty()) {
+                val existing = statusPrefs.getStringSet("${component}_pkgs", emptySet())?.toMutableSet()
+                    ?: mutableSetOf()
+                existing.add(detail)
+                statusPrefs.edit()
+                    .putString("${component}_state", state)
+                    .putStringSet("${component}_pkgs", existing)
+                    .putInt("${component}_boot", bootCount)
+                    .putLong("${component}_ts", timestamp)
+                    .apply()
+            } else {
+                statusPrefs.edit()
+                    .putString("${component}_state", state)
+                    .putString("${component}_detail", detail)
+                    .putInt("${component}_boot", bootCount)
+                    .putLong("${component}_ts", timestamp)
+                    .apply()
+            }
+            return Bundle().apply { putBoolean("ok", true) }
+        }
+        return super.call(method, arg, extras)
+    }
 
     override fun query(
         uri: Uri,

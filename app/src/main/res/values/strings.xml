@@ -66,4 +66,34 @@
     <string name="pref_global_blackout_summary">开启后，到达无操作等待时间不仅降至最低亮度，屏幕显示也会变为纯黑色，最大程度降低 OLED 烧屏概率；轻触即恢复</string>
     <string name="pref_idle_dim_delay_label">无操作等待时间</string>
     <string name="pref_idle_dim_delay_title">选择无操作等待时间</string>
+
+    <!-- 运行状态与版本适配检测 -->
+    <string name="status_card_title">运行状态与版本适配</string>
+    <string name="status_refresh">刷新</string>
+    <string name="status_checking">正在检测各组件版本与运行状态…</string>
+    <string name="status_firmware_match">固件匹配 · %1$s (%2$s / API %3$d)</string>
+    <string name="status_firmware_mismatch">固件不匹配 · %1$s (%2$s / API %3$d)</string>
+    <string name="status_version_match">版本匹配</string>
+    <string name="status_version_mismatch">版本不匹配</string>
+    <string name="status_version_universal">通用适配</string>
+    <string name="status_version_unknown">未安装/不可读</string>
+    <string name="status_runtime_active">已生效</string>
+    <string name="status_runtime_disabled">开关已关闭</string>
+    <string name="status_runtime_pending">待触发/未注入</string>
+    <string name="status_runtime_failed">未生效</string>
+    <string name="status_comp_security_center">安全中心</string>
+    <string name="status_comp_security_center_desc">USB 免 SIM、5 秒倒计时、安全中心授权确认</string>
+    <string name="status_comp_settings">系统设置</string>
+    <string name="status_comp_settings_desc">名称修改、永不息屏、设置页确认</string>
+    <string name="status_comp_lbe">权限管理</string>
+    <string name="status_comp_lbe_desc">热点 / 蓝牙 / 设备名后台合规保护</string>
+    <string name="status_comp_installer">应用包安装程序</string>
+    <string name="status_comp_installer_desc">跳过联网警告、单次授权与安装器开发者提示</string>
+    <string name="status_comp_system_install">系统框架（安装验证）</string>
+    <string name="status_comp_system_install_desc">跳过系统侧开发者身份验证</string>
+    <string name="status_comp_never_sleep_system">系统框架（永不息屏）</string>
+    <string name="status_comp_never_sleep_system_desc">防烧屏定时降亮度、全局黑屏</string>
+    <string name="status_comp_watermark">截屏与隐水印去除</string>
+    <string name="status_comp_watermark_desc">截屏自动洗图（方案二）、应用隐水印禁用（方案一）</string>
+    <string name="status_watermark_apps_count">已注入 %d 个第三方应用</string>
 </resources>

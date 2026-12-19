@@ -160,9 +160,13 @@ internal class InstallationHooks(
                         },
                     )
                     context.registerReceiver(object : BroadcastReceiver() {
-                        override fun onReceive(context: Context, intent: Intent) = refresh()
+                        override fun onReceive(context: Context, intent: Intent) {
+                            refresh()
+                            ModuleStatus.reportRuntimeStatus(context, ModuleStatus.COMP_SYSTEM_INSTALL, ModuleStatus.STATE_ACTIVE)
+                        }
                     }, IntentFilter(Intent.ACTION_USER_UNLOCKED), null, handler, Context.RECEIVER_NOT_EXPORTED)
                     refresh()
+                    ModuleStatus.reportRuntimeStatus(context, ModuleStatus.COMP_SYSTEM_INSTALL, ModuleStatus.STATE_ACTIVE)
                 } catch (error: Exception) {
                     skipDeveloperVerification = false
                     module.log(Log.WARN, TAG, "System settings observer unavailable. Bypass disabled.", error)
