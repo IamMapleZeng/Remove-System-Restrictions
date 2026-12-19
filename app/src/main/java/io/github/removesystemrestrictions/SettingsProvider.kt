@@ -50,6 +50,12 @@ class SettingsProvider : ContentProvider() {
         const val KEY_UNLOCK_MULTIWINDOW = "unlock_multiwindow"
         const val KEY_ALLOW_AUDIO_CAPTURE = "allow_audio_capture"
 
+        // SystemUI & Settings 限制解除
+        const val KEY_CLEARABLE_NOTIFICATIONS = "clearable_notifications"
+        const val KEY_UNLOCK_STATUSBAR_ICONS = "unlock_statusbar_icons"
+        const val KEY_UNLOCK_LOCKSCREEN_PANEL = "unlock_lockscreen_panel"
+        const val KEY_UNLOCK_SYSTEM_APP_CONTROLS = "unlock_system_app_controls"
+
         const val COLUMN_KEY = "key"
         const val COLUMN_VALUE = "value"
 
@@ -63,7 +69,11 @@ class SettingsProvider : ContentProvider() {
                 KEY_BYPASS_RESTRICTED_SETTINGS,
                 KEY_ALLOW_DOWNGRADE,
                 KEY_UNLOCK_MULTIWINDOW,
-                KEY_ALLOW_AUDIO_CAPTURE -> false
+                KEY_ALLOW_AUDIO_CAPTURE,
+                KEY_CLEARABLE_NOTIFICATIONS,
+                KEY_UNLOCK_STATUSBAR_ICONS,
+                KEY_UNLOCK_LOCKSCREEN_PANEL,
+                KEY_UNLOCK_SYSTEM_APP_CONTROLS -> false
                 else -> true
             }
         }

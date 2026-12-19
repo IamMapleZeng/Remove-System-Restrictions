@@ -3,6 +3,8 @@
     <style name="Theme.RemoveSystemRestrictions" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
 
         <item name="colorPrimary">@color/sage_light_primary</item>
         <item name="colorOnPrimary">@color/sage_light_onPrimary</item>

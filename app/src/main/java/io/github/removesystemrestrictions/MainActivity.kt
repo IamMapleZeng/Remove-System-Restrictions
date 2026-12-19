@@ -120,6 +120,10 @@ class MainActivity : AppCompatActivity() {
         switchAllowDowngrade = findViewById(R.id.switch_allow_downgrade)
         switchUnlockMultiWindow = findViewById(R.id.switch_unlock_multiwindow)
         switchAllowAudioCapture = findViewById(R.id.switch_allow_audio_capture)
+        val switchClearableNotifications = findViewById<MaterialSwitch>(R.id.switch_clearable_notifications)
+        val switchUnlockStatusBarIcons = findViewById<MaterialSwitch>(R.id.switch_unlock_statusbar_icons)
+        val switchUnlockLockscreenPanel = findViewById<MaterialSwitch>(R.id.switch_unlock_lockscreen_panel)
+        val switchUnlockSystemAppControls = findViewById<MaterialSwitch>(R.id.switch_unlock_system_app_controls)
         textCurrentTimeout = findViewById(R.id.text_current_timeout)
         textIdleDimDelayValue = findViewById(R.id.text_idle_dim_delay_value)
         textFirmwareStatus = findViewById(R.id.text_firmware_status)
@@ -142,6 +146,7 @@ class MainActivity : AppCompatActivity() {
         setupCollapsibleSection(R.id.header_name_compliance, R.id.content_name_compliance, R.id.arrow_name_compliance)
         setupCollapsibleSection(R.id.header_app_install, R.id.content_app_install, R.id.arrow_app_install)
         setupCollapsibleSection(R.id.header_screen_window, R.id.content_screen_window, R.id.arrow_screen_window)
+        setupCollapsibleSection(R.id.header_notifications_systemui, R.id.content_notifications_systemui, R.id.arrow_notifications_systemui)
         setupCollapsibleSection(R.id.header_invisible_watermark, R.id.content_invisible_watermark, R.id.arrow_invisible_watermark)
         setupCollapsibleSection(R.id.header_never_sleep, R.id.content_never_sleep, R.id.arrow_never_sleep)
 
@@ -168,7 +173,11 @@ class MainActivity : AppCompatActivity() {
             switchBypassRestrictedSettings,
             switchAllowDowngrade,
             switchUnlockMultiWindow,
-            switchAllowAudioCapture
+            switchAllowAudioCapture,
+            switchClearableNotifications,
+            switchUnlockStatusBarIcons,
+            switchUnlockLockscreenPanel,
+            switchUnlockSystemAppControls
         )
 
         // 原有选项默认开启，隐水印去除与防烧屏降亮度默认关闭（按需开启）
@@ -232,6 +241,17 @@ class MainActivity : AppCompatActivity() {
         bindSysRestriction(switchAllowDowngrade, SettingsProvider.KEY_ALLOW_DOWNGRADE)
         bindSysRestriction(switchUnlockMultiWindow, SettingsProvider.KEY_UNLOCK_MULTIWINDOW)
         bindSysRestriction(switchAllowAudioCapture, SettingsProvider.KEY_ALLOW_AUDIO_CAPTURE)
+
+        val bindSimplePref: (MaterialSwitch, String) -> Unit = { sw, key ->
+            sw.isChecked = prefs.getBoolean(key, SettingsProvider.defaultValueForKey(key))
+            sw.setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(key, checked).apply()
+            }
+        }
+        bindSimplePref(switchClearableNotifications, SettingsProvider.KEY_CLEARABLE_NOTIFICATIONS)
+        bindSimplePref(switchUnlockStatusBarIcons, SettingsProvider.KEY_UNLOCK_STATUSBAR_ICONS)
+        bindSimplePref(switchUnlockLockscreenPanel, SettingsProvider.KEY_UNLOCK_LOCKSCREEN_PANEL)
+        bindSimplePref(switchUnlockSystemAppControls, SettingsProvider.KEY_UNLOCK_SYSTEM_APP_CONTROLS)
 
         skipInstallAuth.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(SettingsProvider.KEY_SKIP_INSTALL_AUTH, checked).apply()
@@ -560,7 +580,27 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // 8. 截屏与隐水印去除
+        // 8. 系统界面（SystemUI）
+        run {
+            val (sysUiVer, _) = getPkgInfo(ScreenshotSanitizerHooks.SYSTEM_UI)
+            val switchOn = isPrefOn(SettingsProvider.KEY_CLEARABLE_NOTIFICATIONS) ||
+                isPrefOn(SettingsProvider.KEY_UNLOCK_STATUSBAR_ICONS) ||
+                isPrefOn(SettingsProvider.KEY_UNLOCK_LOCKSCREEN_PANEL)
+            val (rText, rTone) = resolveRuntimeBadge(switchOn, true, runtimeState(ModuleStatus.COMP_SYSTEM_UI))
+            items.add(
+                StatusItem(
+                    title = getString(R.string.status_comp_system_ui),
+                    versionText = sysUiVer,
+                    description = getString(R.string.status_comp_system_ui_desc),
+                    versionBadge = getString(R.string.status_version_universal),
+                    versionTone = BadgeTone.GREEN,
+                    runtimeBadge = rText,
+                    runtimeTone = rTone,
+                )
+            )
+        }
+
+        // 9. 截屏与隐水印去除
         run {
             val (ssVer, _) = getPkgInfo(ScreenshotSanitizerHooks.MIUI_SCREENSHOT)
             val sanitizeOn = isPrefOn(SettingsProvider.KEY_SANITIZE_SCREENSHOT_WATERMARK)

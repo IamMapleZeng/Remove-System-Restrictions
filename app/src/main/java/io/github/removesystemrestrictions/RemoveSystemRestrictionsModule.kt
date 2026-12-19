@@ -33,6 +33,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
     private val screenshotSanitizerHooks by lazy { ScreenshotSanitizerHooks(this, ::isFeatureEnabled) }
     private val neverSleepHooks by lazy { NeverSleepHooks(this, ::isFeatureEnabled) }
     private val systemRestrictionsHooks by lazy { SystemRestrictionsHooks(this) }
+    private val systemUiAndSettingsHooks by lazy { SystemUiAndSettingsHooks(this, ::isFeatureEnabled) }
 
     override fun onModuleLoaded(param: XposedModuleInterface.ModuleLoadedParam) {
         if (!param.isSystemServer) {
@@ -97,7 +98,9 @@ class RemoveSystemRestrictionsModule : XposedModule() {
         } else if (isSystemUiProcess && param.isFirstPackage && param.packageName == ScreenshotSanitizerHooks.SYSTEM_UI) {
             screenshotSanitizerHooks.install(param.packageName)
             invisibleWatermarkDisableHooks.install(param.packageName, includeCanvasHeuristics = false)
+            systemUiAndSettingsHooks.installSystemUi(param.classLoader)
             reportStatusDeferred(ModuleStatus.COMP_SCREENSHOT_SANITIZER, ModuleStatus.STATE_ACTIVE, param.packageName)
+            reportStatusDeferred(ModuleStatus.COMP_SYSTEM_UI, ModuleStatus.STATE_ACTIVE)
         } else if (param.isFirstPackage && param.packageName !in WATERMARK_HOOK_EXCLUDED_PACKAGES) {
             invisibleWatermarkDisableHooks.install(param.packageName, includeCanvasHeuristics = true)
             reportStatusDeferred(ModuleStatus.COMP_WATERMARK_DISABLE, ModuleStatus.STATE_ACTIVE, param.packageName)
@@ -328,6 +331,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
         hookHotspotNameVerification(loader)
         hookBluetoothNameVerification(loader)
         neverSleepHooks.installSettings(loader)
+        systemUiAndSettingsHooks.installSettings(loader)
         systemConfirmationHooks.installSettings(loader, param.applicationInfo.sourceDir)
         reportStatusDeferred(ModuleStatus.COMP_SETTINGS, ModuleStatus.STATE_ACTIVE)
     }

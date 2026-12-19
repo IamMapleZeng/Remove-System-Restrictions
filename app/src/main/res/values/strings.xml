@@ -112,4 +112,17 @@
     <string name="pref_bypass_restricted_settings_summary">侧载应用申请无障碍、通知读取权时不再拦截为受限设置；需勾选系统框架并重启</string>
     <string name="pref_allow_downgrade_title">允许 APK 降级覆盖安装</string>
     <string name="pref_allow_downgrade_summary">允许直接覆盖安装更低版本号的 APK 而不清空数据；需勾选系统框架并重启</string>
+
+    <!-- 通知、状态栏与系统应用控制 -->
+    <string name="category_notifications_systemui">通知、状态栏与锁屏</string>
+    <string name="pref_clearable_notifications_title">允许清除不可滑动的系统常驻通知</string>
+    <string name="pref_clearable_notifications_summary">允许直接滑动清除 USB 调试、VPN、后台运行等常驻通知；需勾选系统界面</string>
+    <string name="pref_unlock_statusbar_icons_title">解除状态栏通知图标数量限制</string>
+    <string name="pref_unlock_statusbar_icons_summary">将状态栏最多显示的通知图标数提升至 10 个，不再折叠为小点；需勾选系统界面</string>
+    <string name="pref_unlock_lockscreen_panel_title">解除锁屏下拉控制中心限制</string>
+    <string name="pref_unlock_lockscreen_panel_summary">锁屏状态下始终允许下拉控制中心；需勾选系统界面</string>
+    <string name="pref_unlock_system_app_controls_title">解除系统应用停用与通知开关锁定</string>
+    <string name="pref_unlock_system_app_controls_summary">解除预装系统应用在应用管理中的「停用」按钮和通知开关置灰锁定；需勾选系统设置</string>
+    <string name="status_comp_system_ui">系统界面（SystemUI）</string>
+    <string name="status_comp_system_ui_desc">清除常驻通知、状态栏图标上限、锁屏控制中心</string>
 </resources>

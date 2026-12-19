@@ -111,4 +111,17 @@
     <string name="pref_bypass_restricted_settings_summary">Allow accessibility and notification listener grants for sideloaded apps without manual unblock. Enable System Framework and reboot.</string>
     <string name="pref_allow_downgrade_title">Allow APK Downgrade Installation</string>
     <string name="pref_allow_downgrade_summary">Allow installing an older version over a newer one without losing app data. Enable System Framework and reboot.</string>
+
+    <!-- Notifications, Status Bar & System App Controls -->
+    <string name="category_notifications_systemui">Notifications, Status Bar &amp; Lock Screen</string>
+    <string name="pref_clearable_notifications_title">Allow Dismissing Ongoing Notifications</string>
+    <string name="pref_clearable_notifications_summary">Allow swiping away persistent USB debugging, VPN, and system notifications. Enable SystemUI scope.</string>
+    <string name="pref_unlock_statusbar_icons_title">Unlock Status Bar Notification Icon Limit</string>
+    <string name="pref_unlock_statusbar_icons_summary">Raise max status bar notification icons to 10 instead of collapsing to dots. Enable SystemUI scope.</string>
+    <string name="pref_unlock_lockscreen_panel_title">Unlock Lock Screen Control Center</string>
+    <string name="pref_unlock_lockscreen_panel_summary">Always allow pulling down the Control Center on the lock screen. Enable SystemUI scope.</string>
+    <string name="pref_unlock_system_app_controls_title">Unlock System App Disable &amp; Notification Toggles</string>
+    <string name="pref_unlock_system_app_controls_summary">Unlocks greyed-out Disable buttons and notification toggles for preinstalled apps. Enable Settings scope.</string>
+    <string name="status_comp_system_ui">SystemUI</string>
+    <string name="status_comp_system_ui_desc">Clearable notifications, status bar icon limit &amp; lock screen panel</string>
 </resources>
