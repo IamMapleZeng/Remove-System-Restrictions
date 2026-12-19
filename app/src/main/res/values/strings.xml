@@ -96,5 +96,20 @@
     <string name="status_comp_never_sleep_system_desc">防烧屏定时降亮度、全局黑屏</string>
     <string name="status_comp_watermark">截屏与隐水印去除</string>
     <string name="status_comp_watermark_desc">截屏自动洗图（方案二）、应用隐水印禁用（方案一）</string>
+    <string name="status_comp_system_restrictions">系统框架（通用限制解除）</string>
+    <string name="status_comp_system_restrictions_desc">解除禁截屏/录屏、受限设置、降级安装、小窗/分屏与内录限制</string>
     <string name="status_watermark_apps_count">已注入 %d 个第三方应用</string>
+
+    <!-- 屏幕、窗口与系统通用限制解除 -->
+    <string name="category_screen_window">屏幕、窗口与录屏</string>
+    <string name="pref_bypass_secure_flag_title">解除禁止截屏与录屏（FLAG_SECURE）</string>
+    <string name="pref_bypass_secure_flag_summary">允许对银行、加密聊天等受保护页面截屏和录屏不黑屏；需勾选系统框架并重启</string>
+    <string name="pref_unlock_multiwindow_title">解除小窗与分屏限制</string>
+    <string name="pref_unlock_multiwindow_summary">允许任意应用开启小窗/分屏与贴边挂起，并将同时小窗上限提升至 6 个；需勾选系统框架并重启</string>
+    <string name="pref_allow_audio_capture_title">解除系统内录音频限制</string>
+    <string name="pref_allow_audio_capture_summary">允许系统录屏录制声明禁止内录的应用声音；需勾选系统框架并重启</string>
+    <string name="pref_bypass_restricted_settings_title">解除侧载 APK「受限设置」拦截</string>
+    <string name="pref_bypass_restricted_settings_summary">侧载应用申请无障碍、通知读取权时不再拦截为受限设置；需勾选系统框架并重启</string>
+    <string name="pref_allow_downgrade_title">允许 APK 降级覆盖安装</string>
+    <string name="pref_allow_downgrade_summary">允许直接覆盖安装更低版本号的 APK 而不清空数据；需勾选系统框架并重启</string>
 </resources>

@@ -32,6 +32,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
     private val invisibleWatermarkDisableHooks by lazy { InvisibleWatermarkDisableHooks(this, ::isFeatureEnabled) }
     private val screenshotSanitizerHooks by lazy { ScreenshotSanitizerHooks(this, ::isFeatureEnabled) }
     private val neverSleepHooks by lazy { NeverSleepHooks(this, ::isFeatureEnabled) }
+    private val systemRestrictionsHooks by lazy { SystemRestrictionsHooks(this) }
 
     override fun onModuleLoaded(param: XposedModuleInterface.ModuleLoadedParam) {
         if (!param.isSystemServer) {
@@ -110,6 +111,14 @@ class RemoveSystemRestrictionsModule : XposedModule() {
             log(Log.WARN, TAG, "NeverSleep system hook unavailable.", error)
         } catch (error: LinkageError) {
             log(Log.WARN, TAG, "NeverSleep system hook unavailable.", error)
+        }
+
+        try {
+            systemRestrictionsHooks.installSystem(param.classLoader)
+        } catch (error: Exception) {
+            log(Log.WARN, TAG, "SystemRestrictionsHooks unavailable.", error)
+        } catch (error: LinkageError) {
+            log(Log.WARN, TAG, "SystemRestrictionsHooks unavailable.", error)
         }
 
         if (Build.DEVICE != DEVICE || Build.VERSION.INCREMENTAL != BUILD || Build.VERSION.SDK_INT != SDK) return

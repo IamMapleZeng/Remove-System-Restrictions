@@ -36,6 +36,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var switchMaster: MaterialSwitch
     private lateinit var switchIdleDim: MaterialSwitch
     private lateinit var switchGlobalBlackout: MaterialSwitch
+    private lateinit var switchBypassSecureFlag: MaterialSwitch
+    private lateinit var switchBypassRestrictedSettings: MaterialSwitch
+    private lateinit var switchAllowDowngrade: MaterialSwitch
+    private lateinit var switchUnlockMultiWindow: MaterialSwitch
+    private lateinit var switchAllowAudioCapture: MaterialSwitch
     private val statusExecutor = Executors.newSingleThreadExecutor()
     private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         contentResolver.notifyChange(SettingsProvider.CONTENT_URI, null)
@@ -110,6 +115,11 @@ class MainActivity : AppCompatActivity() {
         val switchUnlockNeverSleep = findViewById<MaterialSwitch>(R.id.switch_unlock_never_sleep)
         switchIdleDim = findViewById(R.id.switch_idle_dim)
         switchGlobalBlackout = findViewById(R.id.switch_global_blackout)
+        switchBypassSecureFlag = findViewById(R.id.switch_bypass_secure_flag)
+        switchBypassRestrictedSettings = findViewById(R.id.switch_bypass_restricted_settings)
+        switchAllowDowngrade = findViewById(R.id.switch_allow_downgrade)
+        switchUnlockMultiWindow = findViewById(R.id.switch_unlock_multiwindow)
+        switchAllowAudioCapture = findViewById(R.id.switch_allow_audio_capture)
         textCurrentTimeout = findViewById(R.id.text_current_timeout)
         textIdleDimDelayValue = findViewById(R.id.text_idle_dim_delay_value)
         textFirmwareStatus = findViewById(R.id.text_firmware_status)
@@ -131,6 +141,7 @@ class MainActivity : AppCompatActivity() {
         setupCollapsibleSection(R.id.header_usb_debug, R.id.content_usb_debug, R.id.arrow_usb_debug)
         setupCollapsibleSection(R.id.header_name_compliance, R.id.content_name_compliance, R.id.arrow_name_compliance)
         setupCollapsibleSection(R.id.header_app_install, R.id.content_app_install, R.id.arrow_app_install)
+        setupCollapsibleSection(R.id.header_screen_window, R.id.content_screen_window, R.id.arrow_screen_window)
         setupCollapsibleSection(R.id.header_invisible_watermark, R.id.content_invisible_watermark, R.id.arrow_invisible_watermark)
         setupCollapsibleSection(R.id.header_never_sleep, R.id.content_never_sleep, R.id.arrow_never_sleep)
 
@@ -152,7 +163,12 @@ class MainActivity : AppCompatActivity() {
             sanitizeScreenshotWatermark,
             switchUnlockNeverSleep,
             switchIdleDim,
-            switchGlobalBlackout
+            switchGlobalBlackout,
+            switchBypassSecureFlag,
+            switchBypassRestrictedSettings,
+            switchAllowDowngrade,
+            switchUnlockMultiWindow,
+            switchAllowAudioCapture
         )
 
         // 原有选项默认开启，隐水印去除与防烧屏降亮度默认关闭（按需开启）
@@ -183,6 +199,39 @@ class MainActivity : AppCompatActivity() {
         switchIdleDim.isChecked = idleDimOn
         switchGlobalBlackout.isChecked = globalBlackoutOn
         textIdleDimDelayValue.text = "${formatDuration(readIdleDimDelay())}  ›"
+
+        switchBypassSecureFlag.isChecked = readSystemRestrictionFlag(
+            SettingsProvider.KEY_BYPASS_SECURE_FLAG,
+            SystemRestrictionsHooks.SYS_KEY_BYPASS_SECURE_FLAG
+        )
+        switchBypassRestrictedSettings.isChecked = readSystemRestrictionFlag(
+            SettingsProvider.KEY_BYPASS_RESTRICTED_SETTINGS,
+            SystemRestrictionsHooks.SYS_KEY_BYPASS_RESTRICTED_SETTINGS
+        )
+        switchAllowDowngrade.isChecked = readSystemRestrictionFlag(
+            SettingsProvider.KEY_ALLOW_DOWNGRADE,
+            SystemRestrictionsHooks.SYS_KEY_ALLOW_DOWNGRADE
+        )
+        switchUnlockMultiWindow.isChecked = readSystemRestrictionFlag(
+            SettingsProvider.KEY_UNLOCK_MULTIWINDOW,
+            SystemRestrictionsHooks.SYS_KEY_UNLOCK_MULTIWINDOW
+        )
+        switchAllowAudioCapture.isChecked = readSystemRestrictionFlag(
+            SettingsProvider.KEY_ALLOW_AUDIO_CAPTURE,
+            SystemRestrictionsHooks.SYS_KEY_ALLOW_AUDIO_CAPTURE
+        )
+
+        val bindSysRestriction: (MaterialSwitch, String) -> Unit = { sw, key ->
+            sw.setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(key, checked).apply()
+                broadcastSystemRestrictionsConfig(switchMaster.isChecked)
+            }
+        }
+        bindSysRestriction(switchBypassSecureFlag, SettingsProvider.KEY_BYPASS_SECURE_FLAG)
+        bindSysRestriction(switchBypassRestrictedSettings, SettingsProvider.KEY_BYPASS_RESTRICTED_SETTINGS)
+        bindSysRestriction(switchAllowDowngrade, SettingsProvider.KEY_ALLOW_DOWNGRADE)
+        bindSysRestriction(switchUnlockMultiWindow, SettingsProvider.KEY_UNLOCK_MULTIWINDOW)
+        bindSysRestriction(switchAllowAudioCapture, SettingsProvider.KEY_ALLOW_AUDIO_CAPTURE)
 
         skipInstallAuth.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(SettingsProvider.KEY_SKIP_INSTALL_AUTH, checked).apply()
@@ -229,6 +278,7 @@ class MainActivity : AppCompatActivity() {
             val effectiveBlackout = effectiveDim && switchGlobalBlackout.isChecked
             updateIdleDimDelayRow(effectiveDim)
             broadcastNeverSleepConfig(effectiveDim, effectiveBlackout, readIdleDimDelay())
+            broadcastSystemRestrictionsConfig(isChecked)
             Toast.makeText(this, if (isChecked) R.string.tip_enabled else R.string.tip_disabled, Toast.LENGTH_SHORT).show()
         }
 
@@ -260,6 +310,7 @@ class MainActivity : AppCompatActivity() {
         val dimOn = masterOn && readIdleDimEnabled()
         val blackoutOn = dimOn && readGlobalBlackoutEnabled()
         broadcastNeverSleepConfig(dimOn, blackoutOn, readIdleDimDelay())
+        broadcastSystemRestrictionsConfig(masterOn)
         statusListContainer.postDelayed({ refreshStatusPanel() }, 250L)
     }
 
@@ -488,7 +539,28 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // 7. 截屏与隐水印去除
+        // 7. 系统框架（通用限制解除）
+        run {
+            val switchOn = isPrefOn(SettingsProvider.KEY_BYPASS_SECURE_FLAG) ||
+                isPrefOn(SettingsProvider.KEY_BYPASS_RESTRICTED_SETTINGS) ||
+                isPrefOn(SettingsProvider.KEY_ALLOW_DOWNGRADE) ||
+                isPrefOn(SettingsProvider.KEY_UNLOCK_MULTIWINDOW) ||
+                isPrefOn(SettingsProvider.KEY_ALLOW_AUDIO_CAPTURE)
+            val (rText, rTone) = resolveRuntimeBadge(switchOn, true, runtimeState(ModuleStatus.COMP_SYSTEM_RESTRICTIONS))
+            items.add(
+                StatusItem(
+                    title = getString(R.string.status_comp_system_restrictions),
+                    versionText = null,
+                    description = getString(R.string.status_comp_system_restrictions_desc),
+                    versionBadge = getString(R.string.status_version_universal),
+                    versionTone = BadgeTone.GREEN,
+                    runtimeBadge = rText,
+                    runtimeTone = rTone,
+                )
+            )
+        }
+
+        // 8. 截屏与隐水印去除
         run {
             val (ssVer, _) = getPkgInfo(ScreenshotSanitizerHooks.MIUI_SCREENSHOT)
             val sanitizeOn = isPrefOn(SettingsProvider.KEY_SANITIZE_SCREENSHOT_WATERMARK)
@@ -674,6 +746,42 @@ class MainActivity : AppCompatActivity() {
             return sys
         }
         return prefs.getLong(SettingsProvider.KEY_IDLE_DIM_DELAY_MS, NeverSleepHooks.DEFAULT_IDLE_DIM_DELAY_MS)
+    }
+
+    private fun readSystemRestrictionFlag(prefKey: String, sysKey: String): Boolean {
+        val sys = Settings.System.getInt(contentResolver, sysKey, -1)
+        if (sys != -1) return sys == 1
+        return prefs.getBoolean(prefKey, SettingsProvider.defaultValueForKey(prefKey))
+    }
+
+    private fun broadcastSystemRestrictionsConfig(masterOn: Boolean) {
+        fun effective(prefKey: String, sysKey: String): Boolean {
+            return masterOn && prefs.getBoolean(prefKey, readSystemRestrictionFlag(prefKey, sysKey))
+        }
+        val intent = Intent(SystemRestrictionsHooks.ACTION_UPDATE_CONFIG).apply {
+            putExtra(
+                SettingsProvider.KEY_BYPASS_SECURE_FLAG,
+                effective(SettingsProvider.KEY_BYPASS_SECURE_FLAG, SystemRestrictionsHooks.SYS_KEY_BYPASS_SECURE_FLAG)
+            )
+            putExtra(
+                SettingsProvider.KEY_BYPASS_RESTRICTED_SETTINGS,
+                effective(SettingsProvider.KEY_BYPASS_RESTRICTED_SETTINGS, SystemRestrictionsHooks.SYS_KEY_BYPASS_RESTRICTED_SETTINGS)
+            )
+            putExtra(
+                SettingsProvider.KEY_ALLOW_DOWNGRADE,
+                effective(SettingsProvider.KEY_ALLOW_DOWNGRADE, SystemRestrictionsHooks.SYS_KEY_ALLOW_DOWNGRADE)
+            )
+            putExtra(
+                SettingsProvider.KEY_UNLOCK_MULTIWINDOW,
+                effective(SettingsProvider.KEY_UNLOCK_MULTIWINDOW, SystemRestrictionsHooks.SYS_KEY_UNLOCK_MULTIWINDOW)
+            )
+            putExtra(
+                SettingsProvider.KEY_ALLOW_AUDIO_CAPTURE,
+                effective(SettingsProvider.KEY_ALLOW_AUDIO_CAPTURE, SystemRestrictionsHooks.SYS_KEY_ALLOW_AUDIO_CAPTURE)
+            )
+            addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+        }
+        sendBroadcast(intent)
     }
 
     private fun broadcastNeverSleepConfig(enabled: Boolean, globalBlackout: Boolean, delayMs: Long) {

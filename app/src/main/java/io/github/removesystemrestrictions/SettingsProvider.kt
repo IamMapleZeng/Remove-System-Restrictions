@@ -43,6 +43,13 @@ class SettingsProvider : ContentProvider() {
         const val KEY_GLOBAL_BLACKOUT_ENABLED = "global_blackout_enabled"
         const val KEY_IDLE_DIM_DELAY_MS = "idle_dim_delay_ms"
 
+        // 通用系统框架限制解除
+        const val KEY_BYPASS_SECURE_FLAG = "bypass_secure_flag"
+        const val KEY_BYPASS_RESTRICTED_SETTINGS = "bypass_restricted_settings"
+        const val KEY_ALLOW_DOWNGRADE = "allow_downgrade"
+        const val KEY_UNLOCK_MULTIWINDOW = "unlock_multiwindow"
+        const val KEY_ALLOW_AUDIO_CAPTURE = "allow_audio_capture"
+
         const val COLUMN_KEY = "key"
         const val COLUMN_VALUE = "value"
 
@@ -51,7 +58,12 @@ class SettingsProvider : ContentProvider() {
                 KEY_DISABLE_INVISIBLE_WATERMARK,
                 KEY_SANITIZE_SCREENSHOT_WATERMARK,
                 KEY_IDLE_DIM_ENABLED,
-                KEY_GLOBAL_BLACKOUT_ENABLED -> false
+                KEY_GLOBAL_BLACKOUT_ENABLED,
+                KEY_BYPASS_SECURE_FLAG,
+                KEY_BYPASS_RESTRICTED_SETTINGS,
+                KEY_ALLOW_DOWNGRADE,
+                KEY_UNLOCK_MULTIWINDOW,
+                KEY_ALLOW_AUDIO_CAPTURE -> false
                 else -> true
             }
         }

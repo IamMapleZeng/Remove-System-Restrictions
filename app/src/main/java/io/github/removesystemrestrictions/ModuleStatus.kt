@@ -40,6 +40,7 @@ internal object ModuleStatus {
     const val COMP_INSTALLER = "installer"
     const val COMP_SYSTEM_INSTALL = "system_install"
     const val COMP_NEVER_SLEEP_SYSTEM = "never_sleep_system"
+    const val COMP_SYSTEM_RESTRICTIONS = "system_restrictions"
     const val COMP_SCREENSHOT_SANITIZER = "screenshot_sanitizer"
     const val COMP_WATERMARK_DISABLE = "watermark_disable"
 
