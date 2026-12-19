@@ -102,11 +102,11 @@ internal class SystemRestrictionsHooks(
         configInitialized = true
         try {
             val cr = ctx.contentResolver
-            bypassSecureFlag = Settings.System.getInt(cr, SYS_KEY_BYPASS_SECURE_FLAG, 0) == 1
-            bypassRestrictedSettings = Settings.System.getInt(cr, SYS_KEY_BYPASS_RESTRICTED_SETTINGS, 0) == 1
-            allowDowngrade = Settings.System.getInt(cr, SYS_KEY_ALLOW_DOWNGRADE, 0) == 1
-            unlockMultiWindow = Settings.System.getInt(cr, SYS_KEY_UNLOCK_MULTIWINDOW, 0) == 1
-            allowAudioCapture = Settings.System.getInt(cr, SYS_KEY_ALLOW_AUDIO_CAPTURE, 0) == 1
+            bypassSecureFlag = Settings.System.getInt(cr, SYS_KEY_BYPASS_SECURE_FLAG, 1) == 1
+            bypassRestrictedSettings = Settings.System.getInt(cr, SYS_KEY_BYPASS_RESTRICTED_SETTINGS, 1) == 1
+            allowDowngrade = Settings.System.getInt(cr, SYS_KEY_ALLOW_DOWNGRADE, 1) == 1
+            unlockMultiWindow = Settings.System.getInt(cr, SYS_KEY_UNLOCK_MULTIWINDOW, 1) == 1
+            allowAudioCapture = Settings.System.getInt(cr, SYS_KEY_ALLOW_AUDIO_CAPTURE, 1) == 1
 
             val filter = IntentFilter(ACTION_UPDATE_CONFIG)
             val receiver = object : BroadcastReceiver() {

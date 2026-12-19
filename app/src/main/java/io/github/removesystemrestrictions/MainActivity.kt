@@ -124,6 +124,9 @@ class MainActivity : AppCompatActivity() {
         val switchUnlockStatusBarIcons = findViewById<MaterialSwitch>(R.id.switch_unlock_statusbar_icons)
         val switchUnlockLockscreenPanel = findViewById<MaterialSwitch>(R.id.switch_unlock_lockscreen_panel)
         val switchUnlockSystemAppControls = findViewById<MaterialSwitch>(R.id.switch_unlock_system_app_controls)
+        val switchUnlockHighRefreshRate = findViewById<MaterialSwitch>(R.id.switch_unlock_high_refresh_rate)
+        val switchBypassThermalFpsLimit = findViewById<MaterialSwitch>(R.id.switch_bypass_thermal_fps_limit)
+        val switchBypassRiskAppBlock = findViewById<MaterialSwitch>(R.id.switch_bypass_risk_app_block)
         textCurrentTimeout = findViewById(R.id.text_current_timeout)
         textIdleDimDelayValue = findViewById(R.id.text_idle_dim_delay_value)
         textFirmwareStatus = findViewById(R.id.text_firmware_status)
@@ -177,7 +180,10 @@ class MainActivity : AppCompatActivity() {
             switchClearableNotifications,
             switchUnlockStatusBarIcons,
             switchUnlockLockscreenPanel,
-            switchUnlockSystemAppControls
+            switchUnlockSystemAppControls,
+            switchUnlockHighRefreshRate,
+            switchBypassThermalFpsLimit,
+            switchBypassRiskAppBlock
         )
 
         // 原有选项默认开启，隐水印去除与防烧屏降亮度默认关闭（按需开启）
@@ -252,6 +258,9 @@ class MainActivity : AppCompatActivity() {
         bindSimplePref(switchUnlockStatusBarIcons, SettingsProvider.KEY_UNLOCK_STATUSBAR_ICONS)
         bindSimplePref(switchUnlockLockscreenPanel, SettingsProvider.KEY_UNLOCK_LOCKSCREEN_PANEL)
         bindSimplePref(switchUnlockSystemAppControls, SettingsProvider.KEY_UNLOCK_SYSTEM_APP_CONTROLS)
+        bindSimplePref(switchUnlockHighRefreshRate, SettingsProvider.KEY_UNLOCK_HIGH_REFRESH_RATE)
+        bindSimplePref(switchBypassThermalFpsLimit, SettingsProvider.KEY_BYPASS_THERMAL_FPS_LIMIT)
+        bindSimplePref(switchBypassRiskAppBlock, SettingsProvider.KEY_BYPASS_RISK_APP_BLOCK)
 
         skipInstallAuth.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(SettingsProvider.KEY_SKIP_INSTALL_AUTH, checked).apply()
@@ -600,7 +609,26 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // 9. 截屏与隐水印去除
+        // 9. 电量与性能（PowerKeeper）
+        run {
+            val (pkVer, _) = getPkgInfo(PowerAndSecurityHooks.POWER_KEEPER)
+            val switchOn = isPrefOn(SettingsProvider.KEY_UNLOCK_HIGH_REFRESH_RATE) ||
+                isPrefOn(SettingsProvider.KEY_BYPASS_THERMAL_FPS_LIMIT)
+            val (rText, rTone) = resolveRuntimeBadge(switchOn, true, runtimeState(ModuleStatus.COMP_POWER_KEEPER))
+            items.add(
+                StatusItem(
+                    title = getString(R.string.status_comp_power_keeper),
+                    versionText = pkVer,
+                    description = getString(R.string.status_comp_power_keeper_desc),
+                    versionBadge = getString(R.string.status_version_universal),
+                    versionTone = BadgeTone.GREEN,
+                    runtimeBadge = rText,
+                    runtimeTone = rTone,
+                )
+            )
+        }
+
+        // 10. 截屏与隐水印去除
         run {
             val (ssVer, _) = getPkgInfo(ScreenshotSanitizerHooks.MIUI_SCREENSHOT)
             val sanitizeOn = isPrefOn(SettingsProvider.KEY_SANITIZE_SCREENSHOT_WATERMARK)

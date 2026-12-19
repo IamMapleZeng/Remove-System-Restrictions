@@ -7,6 +7,7 @@
         <package android:name="com.miui.packageinstaller" />
         <package android:name="com.miui.screenshot" />
         <package android:name="com.android.systemui" />
+        <package android:name="com.miui.powerkeeper" />
     </queries>
 
     <application

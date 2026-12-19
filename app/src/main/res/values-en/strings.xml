@@ -124,4 +124,14 @@
     <string name="pref_unlock_system_app_controls_summary">Unlocks greyed-out Disable buttons and notification toggles for preinstalled apps. Enable Settings scope.</string>
     <string name="status_comp_system_ui">SystemUI</string>
     <string name="status_comp_system_ui_desc">Clearable notifications, status bar icon limit &amp; lock screen panel</string>
+    <string name="status_comp_power_keeper">Battery &amp; Performance (PowerKeeper)</string>
+    <string name="status_comp_power_keeper_desc">Global high refresh rate &amp; thermal/low-battery FPS unlock</string>
+
+    <!-- Batch 2: High Refresh Rate, Thermal & Risk App Bypass -->
+    <string name="pref_unlock_high_refresh_rate_title">Unlock 60Hz App Refresh-Rate Cap</string>
+    <string name="pref_unlock_high_refresh_rate_summary">Prevents PowerKeeper from forcing 60Hz on maps, video, browsers, etc. Enable PowerKeeper scope.</string>
+    <string name="pref_bypass_thermal_fps_limit_title">Bypass Thermal &amp; Low-Battery FPS Cap</string>
+    <string name="pref_bypass_thermal_fps_limit_summary">Blocks dynamic sub-120Hz FPS throttling from PowerKeeper. Enable PowerKeeper scope.</string>
+    <string name="pref_bypass_risk_app_block_title">Bypass Security Center Risk-App Blocking</string>
+    <string name="pref_bypass_risk_app_block_summary">Prevents Security Center from flagging or cutting network access for sideloaded apps. Enable Security Center scope.</string>
 </resources>

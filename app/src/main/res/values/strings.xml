@@ -125,4 +125,14 @@
     <string name="pref_unlock_system_app_controls_summary">解除预装系统应用在应用管理中的「停用」按钮和通知开关置灰锁定；需勾选系统设置</string>
     <string name="status_comp_system_ui">系统界面（SystemUI）</string>
     <string name="status_comp_system_ui_desc">清除常驻通知、状态栏图标上限、锁屏控制中心</string>
+    <string name="status_comp_power_keeper">电量与性能（PowerKeeper）</string>
+    <string name="status_comp_power_keeper_desc">全局高刷 60Hz 解锁、温控/低电量降帧解除</string>
+
+    <!-- 第 2 批：高刷、温控与风险应用拦截 -->
+    <string name="pref_unlock_high_refresh_rate_title">解除强制锁 60Hz（全局高刷解锁）</string>
+    <string name="pref_unlock_high_refresh_rate_summary">阻止电量与性能对地图、视频、浏览器等应用强制锁 60Hz；需勾选电量与性能（com.miui.powerkeeper）</string>
+    <string name="pref_bypass_thermal_fps_limit_title">解除温控与低电量降帧限制</string>
+    <string name="pref_bypass_thermal_fps_limit_summary">拦截电量与性能的动态低帧率下发，减少轻度发热或低电量时强制降帧；需勾选电量与性能</string>
+    <string name="pref_bypass_risk_app_block_title">解除安全中心高危/风险应用拦截</string>
+    <string name="pref_bypass_risk_app_block_summary">解除安全中心对开源/侧载应用的风险标记、阻断与自动断网限制；需勾选安全中心</string>
 </resources>

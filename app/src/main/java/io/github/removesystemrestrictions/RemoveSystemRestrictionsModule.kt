@@ -26,6 +26,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
     private var isPermissionManagerProcess = false
     private var isScreenshotProcess = false
     private var isSystemUiProcess = false
+    private var isPowerKeeperProcess = false
     private val nameComplianceHooks by lazy { NameComplianceHooks(this, ::isFeatureEnabled) }
     private val systemConfirmationHooks by lazy { SystemConfirmationHooks(this, ::isFeatureEnabled) }
     private val installationHooks by lazy { InstallationHooks(this, ::isFeatureEnabled) }
@@ -34,6 +35,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
     private val neverSleepHooks by lazy { NeverSleepHooks(this, ::isFeatureEnabled) }
     private val systemRestrictionsHooks by lazy { SystemRestrictionsHooks(this) }
     private val systemUiAndSettingsHooks by lazy { SystemUiAndSettingsHooks(this, ::isFeatureEnabled) }
+    private val powerAndSecurityHooks by lazy { PowerAndSecurityHooks(this, ::isFeatureEnabled) }
 
     override fun onModuleLoaded(param: XposedModuleInterface.ModuleLoadedParam) {
         if (!param.isSystemServer) {
@@ -44,6 +46,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
                 NameComplianceHooks.PACKAGE -> isPermissionManagerProcess = true
                 ScreenshotSanitizerHooks.MIUI_SCREENSHOT -> isScreenshotProcess = true
                 ScreenshotSanitizerHooks.SYSTEM_UI -> isSystemUiProcess = true
+                PowerAndSecurityHooks.POWER_KEEPER -> isPowerKeeperProcess = true
             }
         }
     }
@@ -101,6 +104,9 @@ class RemoveSystemRestrictionsModule : XposedModule() {
             systemUiAndSettingsHooks.installSystemUi(param.classLoader)
             reportStatusDeferred(ModuleStatus.COMP_SCREENSHOT_SANITIZER, ModuleStatus.STATE_ACTIVE, param.packageName)
             reportStatusDeferred(ModuleStatus.COMP_SYSTEM_UI, ModuleStatus.STATE_ACTIVE)
+        } else if (isPowerKeeperProcess && param.isFirstPackage && param.packageName == PowerAndSecurityHooks.POWER_KEEPER) {
+            powerAndSecurityHooks.installPowerKeeper(param.classLoader)
+            reportStatusDeferred(ModuleStatus.COMP_POWER_KEEPER, ModuleStatus.STATE_ACTIVE)
         } else if (param.isFirstPackage && param.packageName !in WATERMARK_HOOK_EXCLUDED_PACKAGES) {
             invisibleWatermarkDisableHooks.install(param.packageName, includeCanvasHeuristics = true)
             reportStatusDeferred(ModuleStatus.COMP_WATERMARK_DISABLE, ModuleStatus.STATE_ACTIVE, param.packageName)
@@ -202,6 +208,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
             installVerificationHook(param.classLoader)
             installCountdownHooks(param.classLoader)
             systemConfirmationHooks.installSecurityCenter(param.classLoader)
+            powerAndSecurityHooks.installSecurityCenterRiskBypass(param.classLoader)
             reportStatusDeferred(ModuleStatus.COMP_SECURITY_CENTER, ModuleStatus.STATE_ACTIVE)
             log(Log.INFO, TAG, "Hooks registered for USB verification and the security debugging countdown.")
         } catch (error: Exception) {
@@ -461,6 +468,7 @@ class RemoveSystemRestrictionsModule : XposedModule() {
             NameComplianceHooks.PACKAGE,
             ScreenshotSanitizerHooks.MIUI_SCREENSHOT,
             ScreenshotSanitizerHooks.SYSTEM_UI,
+            PowerAndSecurityHooks.POWER_KEEPER,
             "android",
         )
     }

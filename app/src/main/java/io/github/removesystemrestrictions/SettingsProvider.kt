@@ -56,27 +56,15 @@ class SettingsProvider : ContentProvider() {
         const val KEY_UNLOCK_LOCKSCREEN_PANEL = "unlock_lockscreen_panel"
         const val KEY_UNLOCK_SYSTEM_APP_CONTROLS = "unlock_system_app_controls"
 
+        // PowerKeeper & SecurityCenter 限制解除
+        const val KEY_UNLOCK_HIGH_REFRESH_RATE = "unlock_high_refresh_rate"
+        const val KEY_BYPASS_THERMAL_FPS_LIMIT = "bypass_thermal_fps_limit"
+        const val KEY_BYPASS_RISK_APP_BLOCK = "bypass_risk_app_block"
+
         const val COLUMN_KEY = "key"
         const val COLUMN_VALUE = "value"
 
-        fun defaultValueForKey(key: String): Boolean {
-            return when (key) {
-                KEY_DISABLE_INVISIBLE_WATERMARK,
-                KEY_SANITIZE_SCREENSHOT_WATERMARK,
-                KEY_IDLE_DIM_ENABLED,
-                KEY_GLOBAL_BLACKOUT_ENABLED,
-                KEY_BYPASS_SECURE_FLAG,
-                KEY_BYPASS_RESTRICTED_SETTINGS,
-                KEY_ALLOW_DOWNGRADE,
-                KEY_UNLOCK_MULTIWINDOW,
-                KEY_ALLOW_AUDIO_CAPTURE,
-                KEY_CLEARABLE_NOTIFICATIONS,
-                KEY_UNLOCK_STATUSBAR_ICONS,
-                KEY_UNLOCK_LOCKSCREEN_PANEL,
-                KEY_UNLOCK_SYSTEM_APP_CONTROLS -> false
-                else -> true
-            }
-        }
+        fun defaultValueForKey(key: String): Boolean = true
     }
 
     private fun getPrefs(): SharedPreferences? {
