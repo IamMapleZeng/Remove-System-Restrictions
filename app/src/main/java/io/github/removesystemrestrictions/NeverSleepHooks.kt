@@ -39,10 +39,10 @@ internal class NeverSleepHooks(
     }
 
     @Volatile
-    private var idleDimEnabled: Boolean = false
+    private var idleDimEnabled: Boolean = true
 
     @Volatile
-    private var globalBlackoutEnabled: Boolean = false
+    private var globalBlackoutEnabled: Boolean = true
 
     @Volatile
     private var idleDimDelayMs: Long = DEFAULT_IDLE_DIM_DELAY_MS
@@ -393,7 +393,7 @@ internal class NeverSleepHooks(
         const val SYS_KEY_IDLE_DIM_ENABLED = "neversleep_idle_dim_enabled"
         const val SYS_KEY_GLOBAL_BLACKOUT_ENABLED = "neversleep_global_blackout_enabled"
         const val SYS_KEY_IDLE_DIM_DELAY_MS = "neversleep_idle_dim_delay_ms"
-        const val DEFAULT_IDLE_DIM_DELAY_MS = 5 * 60_000L // 5 minutes
+        const val DEFAULT_IDLE_DIM_DELAY_MS = 15_000L // 15 seconds
         const val MIN_IDLE_DIM_DELAY_MS = 5_000L
         const val MAX_IDLE_DIM_DELAY_MS = 3_600_000L
 

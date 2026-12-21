@@ -68,7 +68,13 @@ class SettingsProvider : ContentProvider() {
         const val COLUMN_KEY = "key"
         const val COLUMN_VALUE = "value"
 
-        fun defaultValueForKey(key: String): Boolean = true
+        fun defaultValueForKey(key: String): Boolean {
+            return when (key) {
+                KEY_UNLOCK_LOCKSCREEN_PANEL,
+                KEY_UNLOCK_STATUSBAR_ICONS -> false
+                else -> true
+            }
+        }
     }
 
     private fun getPrefs(): SharedPreferences? {
